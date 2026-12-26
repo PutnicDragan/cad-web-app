@@ -2,10 +2,15 @@
 
 A modern 2D CAD web application with an event-driven ECS (Entity Component System) core,
 associative dimensions, and a geometric constraint solver.
-Current version: **v4.0.0**.
+Current version: **v4.1.0**.
 
 ## Features
 
+- **Command console**: AutoCAD-style command line at the bottom — type commands
+  (`LINE`, `CIRCLE`, `UNDO`, `ROTATE 90`, `UNITS METRIC`, `HELP`…), navigate history
+  with ↑/↓, focus with `` ` ``
+- **Rich ribbon tooltips**: hover any ribbon button or status toggle for a themed
+  tooltip with title, description, usage, and keyboard shortcut
 - **Configurable grid**: sub-grid and main-grid sizes, configured per unit system
   (unitless / metric / imperial) and displayed in the active units
 - **Smart snapping**: grid, key points (endpoints/midpoints/centers), and line/edge
@@ -64,6 +69,7 @@ js/
 │   ├── grid.js         #   Sub/main grid configuration per unit system
 │   ├── snapping.js     #   Smart snapping: points, lines, grid + markers
 │   ├── layers.js       #   Layers: visibility, current layer, persistence
+│   ├── console.js      #   Command console: registry, parser, built-in commands
 │   ├── selection.js    # Current selection + events
 │   ├── editing.js      # Copy/paste/duplicate/delete/nudge actions
 │   └── persistence.js  # Autosave, localStorage, JSON import/export, PNG export
@@ -78,7 +84,8 @@ js/
 │   └── constraint-tool.js  # Pick-mode creation for multi-reference constraints
 ├── ui/             # DOM bindings
 │   ├── panels.js   # Toolbar, properties, units, modify, constraints, selection, project panels
-│   └── statusbar.js    # Coordinates, element count, version, notifications
+│   ├── statusbar.js    # Coordinates, element count, version, notifications, toggles
+│   └── tooltips.js     # Rich themed tooltips for ribbon buttons and toggles
 └── app.js          # Bootstrap: wires modules together
 ```
 
@@ -111,9 +118,11 @@ js/
 | Arrows (Shift = fine) | Nudge selection |
 | Delete | Delete selection |
 | Esc | Deselect / cancel |
+| `` ` `` | Focus the command console |
 
 ## Changelog
 
+- **v4.1.0** — Command console with built-in commands and history navigation, rich themed ribbon tooltips (title/description/usage/shortcut)
 - **v4.0.0** — Configurable sub/main grids per unit system, smart snapping (points/lines/grid), layers system, history timeline with jump-to-state
 - **v3.1.0** — AutoCAD-style ribbon UI: tabbed ribbon with command groups, restyled dark theme, Grid/Snap status bar toggles
 - **v3.0.0** — Associative + driving dimensions, constraint solver (6 types), arc tool, rotate/scale, JSDoc + jsconfig type checking

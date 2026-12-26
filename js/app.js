@@ -2,7 +2,7 @@
   'use strict';
 
   const world = new CAD.World();
-  CAD.App = { world, version: '4.0.0' };
+  CAD.App = { world, version: '4.1.0' };
 
   CAD.View.init(
     document.getElementById('canvas-container'),
@@ -17,6 +17,8 @@
   CAD.Tools.init();
   CAD.Panels.init();
   CAD.StatusBar.init();
+  CAD.Console.init();
+  CAD.Tooltips.init();
 
   world.events.on('entity:removed', ({ id }) => {
     CAD.Dimensions.removeDependents(id);
