@@ -17,7 +17,7 @@
       const geometry = CAD.App.world.getComponent(ids[i], 'geometry');
       const style = CAD.App.world.getComponent(ids[i], 'style');
       const padded = tol + (style ? style.strokeWidth / 2 : 0);
-      if (CAD.Geo.hitTest(geometry, x, y, padded)) return ids[i];
+      if (CAD.Geo.hitTest(geometry, x, y, padded, style && !!style.fillColor)) return ids[i];
     }
     return null;
   }

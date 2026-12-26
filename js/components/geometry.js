@@ -75,17 +75,19 @@
       }
     },
 
-    hitTest(g, px, py, tol) {
+    hitTest(g, px, py, tol, filled) {
       switch (g.kind) {
         case 'line':
           return distToSegment(px, py, g.x1, g.y1, g.x2, g.y2) <= tol;
         case 'rect': {
           const inOuter = px >= g.x - tol && px <= g.x + g.width + tol && py >= g.y - tol && py <= g.y + g.height + tol;
+          if (filled) return inOuter;
           const inInner = px > g.x + tol && px < g.x + g.width - tol && py > g.y + tol && py < g.y + g.height - tol;
           return inOuter && !inInner;
         }
         case 'circle': {
           const d = Math.hypot(px - g.cx, py - g.cy);
+          if (filled) return d <= g.radius + tol;
           return Math.abs(d - g.radius) <= tol;
         }
         case 'polyline': {
