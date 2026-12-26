@@ -1,10 +1,13 @@
 // ── State ──
+const APP_VERSION = '0.2.0';
+
 const state = {
   tool: 'select',
   elements: [],
   selectedId: null,
   camera: { x: 0, y: 0, zoom: 1 },
-  drawing: null, // in-progress shape
+  drawing: null,
+  drawingBefore: null,
   draft: {
     strokeColor: '#e8e8e8',
     fillColor: null,
@@ -14,6 +17,81 @@ const state = {
 };
 
 let nextId = 1;
+
+// ── History ──
+const history = { undo: [], redo: [] };
+const MAX_HISTORY = 100;
+
+function snapshot() {
+  return JSON.stringify(state.elements);
+}
+
+function pushUndo(snap) {
+  history.undo.push(snap !== undefined ? snap : snapshot());
+  if (history.undo.length > MAX_HISTORY) history.undo.shift();
+  history.redo.length = 0;
+  updateHistoryButtons();
+}
+
+function undo() {
+  if (!history.undo.length) return;
+  history.redo.push(snapshot());
+  state.elements = JSON.parse(history.undo.pop());
+  state.selectedId = null;
+  afterStructureChange();
+}
+
+function redo() {
+  if (!history.redo.length) return;
+  history.undo.push(snapshot());
+  state.elements = JSON.parse(history.redo.pop());
+  state.selectedId = null;
+  afterStructureChange();
+}
+
+function updateHistoryButtons() {
+  document.getElementById('undo-btn').disabled = history.undo.length === 0;
+  document.getElementById('redo-btn').disabled = history.redo.length === 0;
+}
+
+// ── Clipboard ──
+let clipboard = null;
+
+function getSelected() {
+  return state.elements.find((e) => e.id === state.selectedId) || null;
+}
+
+function copySelected() {
+  const el = getSelected();
+  if (el) clipboard = JSON.parse(JSON.stringify(el));
+}
+
+function pasteClipboard() {
+  if (!clipboard) return;
+  const copy = JSON.parse(JSON.stringify(clipboard));
+  moveElement(copy, { ...copy }, 10, 10);
+  copy.id = nextId++;
+  pushUndo();
+  state.elements.push(copy);
+  state.selectedId = copy.id;
+  afterStructureChange();
+}
+
+function duplicateSelected() {
+  const el = getSelected();
+  if (!el) return;
+  clipboard = JSON.parse(JSON.stringify(el));
+  pasteClipboard();
+}
+
+function nudgeSelected(dx, dy) {
+  const el = getSelected();
+  if (!el) return;
+  pushUndo();
+  moveElement(el, { ...el }, dx, dy);
+  render();
+  updateSelectionPanel();
+}
 
 // ── Canvas setup ──
 const canvas = document.getElementById('canvas');
@@ -61,6 +139,7 @@ function render() {
 
   if (state.drawing) {
     drawElement(state.drawing, false, true);
+    drawDimensionLabel();
   }
 }
 
@@ -84,7 +163,6 @@ function drawGrid() {
   }
   ctx.stroke();
 
-  // Major grid lines every 100 units
   const majorSize = 100 * state.camera.zoom;
   if (majorSize >= 20) {
     const majorOffsetX = ((-state.camera.x * state.camera.zoom + canvas.width / 2) % majorSize + majorSize) % majorSize;
@@ -177,6 +255,27 @@ function getHandlePoints(el) {
   }
 }
 
+function drawDimensionLabel() {
+  const el = state.drawing;
+  let text = '';
+  if (el.type === 'line') text = Math.hypot(el.x2 - el.x1, el.y2 - el.y1).toFixed(1);
+  else if (el.type === 'rect') text = `${el.width} × ${el.height}`;
+  else if (el.type === 'circle') text = `R ${el.radius.toFixed(1)}`;
+  if (!text) return;
+
+  const x = state.mouse.x + 16;
+  const y = state.mouse.y + 16;
+  ctx.font = '12px Inter, sans-serif';
+  const w = ctx.measureText(text).width + 12;
+  ctx.fillStyle = 'rgba(17, 24, 39, 0.9)';
+  ctx.fillRect(x, y - 14, w, 20);
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y - 14, w, 20);
+  ctx.fillStyle = '#f3f4f6';
+  ctx.fillText(text, x + 6, y);
+}
+
 // ── Hit testing ──
 function hitTest(worldX, worldY) {
   const tolerance = 5 / state.camera.zoom;
@@ -242,15 +341,15 @@ canvas.addEventListener('mousedown', (e) => {
   if (state.tool === 'select') {
     const hit = hitTest(world.x, world.y);
     state.selectedId = hit ? hit.id : null;
-    dragStart = hit ? { id: hit.id, startWorld: world, orig: { ...hit } } : null;
+    dragStart = hit ? { id: hit.id, startWorld: world, orig: { ...hit }, before: snapshot() } : null;
     updateSelectionPanel();
     render();
     return;
   }
 
-  // Drawing tools
   const x = snap(world.x);
   const y = snap(world.y);
+  state.drawingBefore = snapshot();
   state.drawing = createDraftElement(state.tool, x, y);
   hideHint();
 });
@@ -296,19 +395,23 @@ canvas.addEventListener('mouseup', () => {
   }
 
   if (dragStart) {
+    if (snapshot() !== dragStart.before) pushUndo(dragStart.before);
     dragStart = null;
     return;
   }
 
   if (state.drawing) {
     const el = state.drawing;
+    state.drawing = null;
     if (isValidElement(el)) {
       el.id = nextId++;
+      pushUndo(state.drawingBefore);
       state.elements.push(el);
-      updateElementCount();
+      afterStructureChange();
+    } else {
+      render();
     }
-    state.drawing = null;
-    render();
+    state.drawingBefore = null;
   }
 });
 
@@ -321,7 +424,6 @@ canvas.addEventListener('wheel', (e) => {
   const zoomDelta = e.deltaY > 0 ? 0.9 : 1.1;
   const newZoom = Math.max(0.1, Math.min(5, state.camera.zoom * zoomDelta));
 
-  // Zoom toward mouse pointer
   const worldBefore = screenToWorld(sx, sy);
   state.camera.zoom = newZoom;
   const worldAfter = screenToWorld(sx, sy);
@@ -359,7 +461,6 @@ function updateDraftElement(el, x, y) {
       el.y2 = y;
       break;
     case 'rect': {
-      // Determine the actual top-left corner and dimensions
       const startX = el.x;
       const startY = el.y;
       el.x = Math.min(startX, x);
@@ -369,7 +470,6 @@ function updateDraftElement(el, x, y) {
       break;
     }
     case 'circle': {
-      // Keep center fixed, radius follows mouse
       el.radius = Math.hypot(x - el.cx, y - el.cy);
       break;
     }
@@ -408,6 +508,13 @@ function moveElement(el, orig, dx, dy) {
   }
 }
 
+function afterStructureChange() {
+  updateSelectionPanel();
+  updateElementCount();
+  updateHistoryButtons();
+  render();
+}
+
 // ── UI wiring ──
 const toolButtons = document.querySelectorAll('.tool-btn[data-tool]');
 toolButtons.forEach((btn) => {
@@ -429,12 +536,39 @@ function setTool(tool) {
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
   const key = e.key.toLowerCase();
+
+  if (e.ctrlKey || e.metaKey) {
+    if (key === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redo(); else undo();
+    } else if (key === 'y') {
+      e.preventDefault();
+      redo();
+    } else if (key === 'c') {
+      copySelected();
+    } else if (key === 'v') {
+      e.preventDefault();
+      pasteClipboard();
+    } else if (key === 'd') {
+      e.preventDefault();
+      duplicateSelected();
+    } else if (key === 's') {
+      e.preventDefault();
+      if (typeof saveLocal === 'function') saveLocal();
+    }
+    return;
+  }
+
   if (key === 'v') setTool('select');
   else if (key === 'h') setTool('pan');
   else if (key === 'l') setTool('line');
   else if (key === 'r') setTool('rect');
   else if (key === 'c') setTool('circle');
   else if (key === 'delete' || key === 'backspace') deleteSelected();
+  else if (key === 'arrowup') { e.preventDefault(); nudgeSelected(0, e.shiftKey ? -1 : -10); }
+  else if (key === 'arrowdown') { e.preventDefault(); nudgeSelected(0, e.shiftKey ? 1 : 10); }
+  else if (key === 'arrowleft') { e.preventDefault(); nudgeSelected(e.shiftKey ? -1 : -10, 0); }
+  else if (key === 'arrowright') { e.preventDefault(); nudgeSelected(e.shiftKey ? 1 : 10, 0); }
   else if (key === 'escape') {
     state.selectedId = null;
     state.drawing = null;
@@ -450,33 +584,55 @@ const strokeWidthInput = document.getElementById('stroke-width');
 const strokeWidthValue = document.getElementById('stroke-width-value');
 const clearFillBtn = document.getElementById('clear-fill');
 
+let pendingPropertySnapshot = null;
+
+function beginPropertyEdit() {
+  if (pendingPropertySnapshot === null) pendingPropertySnapshot = snapshot();
+}
+
+function commitPropertyEdit() {
+  if (pendingPropertySnapshot !== null) {
+    if (pendingPropertySnapshot !== snapshot()) pushUndo(pendingPropertySnapshot);
+    pendingPropertySnapshot = null;
+  }
+}
+
 strokeColorInput.addEventListener('input', () => {
+  beginPropertyEdit();
   state.draft.strokeColor = strokeColorInput.value;
   applyToSelected('strokeColor', strokeColorInput.value);
 });
+strokeColorInput.addEventListener('change', commitPropertyEdit);
 
 fillColorInput.addEventListener('input', () => {
+  beginPropertyEdit();
   state.draft.fillColor = fillColorInput.value === '#000000' ? null : fillColorInput.value;
   applyToSelected('fillColor', state.draft.fillColor);
 });
+fillColorInput.addEventListener('change', commitPropertyEdit);
 
 clearFillBtn.addEventListener('click', () => {
+  beginPropertyEdit();
   state.draft.fillColor = null;
   fillColorInput.value = '#000000';
   applyToSelected('fillColor', null);
+  commitPropertyEdit();
 });
 
 strokeWidthInput.addEventListener('input', () => {
+  beginPropertyEdit();
   state.draft.strokeWidth = parseInt(strokeWidthInput.value);
   strokeWidthValue.textContent = `${strokeWidthInput.value}px`;
   applyToSelected('strokeWidth', state.draft.strokeWidth);
 });
+strokeWidthInput.addEventListener('change', commitPropertyEdit);
 
 function applyToSelected(prop, value) {
-  const el = state.elements.find((e) => e.id === state.selectedId);
+  const el = getSelected();
   if (el) {
     el[prop] = value;
     render();
+    updateSelectionPanel();
   }
 }
 
@@ -484,6 +640,8 @@ function applyToSelected(prop, value) {
 document.getElementById('zoom-in').addEventListener('click', () => zoomBy(1.2));
 document.getElementById('zoom-out').addEventListener('click', () => zoomBy(1 / 1.2));
 document.getElementById('zoom-fit').addEventListener('click', zoomToFit);
+document.getElementById('undo-btn').addEventListener('click', undo);
+document.getElementById('redo-btn').addEventListener('click', redo);
 
 function zoomBy(factor) {
   state.camera.zoom = Math.max(0.1, Math.min(5, state.camera.zoom * factor));
@@ -541,16 +699,15 @@ deleteBtn.addEventListener('click', deleteSelected);
 
 function deleteSelected() {
   if (state.selectedId != null) {
+    pushUndo();
     state.elements = state.elements.filter((e) => e.id !== state.selectedId);
     state.selectedId = null;
-    updateSelectionPanel();
-    updateElementCount();
-    render();
+    afterStructureChange();
   }
 }
 
 function updateSelectionPanel() {
-  const el = state.elements.find((e) => e.id === state.selectedId);
+  const el = getSelected();
   deleteBtn.disabled = !el;
   if (!el) {
     selectionInfo.innerHTML = '<p class="muted">Nothing selected</p>';
@@ -596,3 +753,5 @@ resizeCanvas();
 setTool('select');
 updateZoomLabel();
 updateElementCount();
+updateHistoryButtons();
+document.getElementById('status-version').textContent = `v${APP_VERSION}`;

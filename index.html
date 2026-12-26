@@ -50,6 +50,17 @@
         </div>
       </div>
       <div class="toolbar-right">
+        <button class="icon-btn" id="undo-btn" title="Undo (Ctrl+Z)" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="redo-btn" title="Redo (Ctrl+Shift+Z)" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
+          </svg>
+        </button>
+        <div class="divider"></div>
         <span class="zoom-label" id="zoom-label">100%</span>
         <button class="icon-btn" id="zoom-out" title="Zoom out">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -121,7 +132,11 @@
     <!-- Status bar -->
     <footer class="statusbar">
       <span id="status-coords">X: 0, Y: 0</span>
-      <span id="status-count">0 elements</span>
+      <div class="status-right">
+        <span id="status-flash"></span>
+        <span id="status-count">0 elements</span>
+        <span id="status-version"></span>
+      </div>
     </footer>
   </div>
 

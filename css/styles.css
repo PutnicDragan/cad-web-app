@@ -342,3 +342,48 @@ input[type="range"] {
   background: var(--border);
   border-radius: 3px;
 }
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.icon-btn:disabled:hover {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.status-right {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+#status-flash {
+  color: var(--success);
+}
+
+.button-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.panel-btn {
+  padding: 8px 10px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.panel-btn:hover {
+  border-color: var(--accent);
+}
+
+.panel-btn.wide {
+  grid-column: 1 / -1;
+}
