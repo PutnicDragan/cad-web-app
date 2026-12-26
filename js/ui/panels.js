@@ -2,14 +2,29 @@
   'use strict';
 
   function initToolbar() {
-    document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
+    document.querySelectorAll('.ribbon-btn[data-tool]').forEach((btn) => {
       btn.addEventListener('click', () => CAD.Tools.set(/** @type {HTMLElement} */ (btn).dataset.tool));
     });
     CAD.Tools.events.on('changed', ({ name }) => {
-      document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
+      document.querySelectorAll('.ribbon-btn[data-tool]').forEach((btn) => {
         btn.classList.toggle('active', /** @type {HTMLElement} */ (btn).dataset.tool === name);
       });
     });
+
+    document.querySelectorAll('.ribbon-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const page = /** @type {HTMLElement} */ (tab).dataset.tab;
+        document.querySelectorAll('.ribbon-tab').forEach((t) => t.classList.toggle('active', t === tab));
+        document.querySelectorAll('.ribbon-page').forEach((p) => {
+          p.classList.toggle('active', /** @type {HTMLElement} */ (p).dataset.page === page);
+        });
+      });
+    });
+
+    document.getElementById('copy-btn').addEventListener('click', () => CAD.Editing.copy());
+    document.getElementById('paste-btn').addEventListener('click', () => CAD.Editing.paste());
+    document.getElementById('duplicate-btn').addEventListener('click', () => CAD.Editing.duplicate());
+    document.getElementById('delete-selected-btn').addEventListener('click', () => CAD.Editing.deleteSelected());
 
     document.getElementById('undo-btn').addEventListener('click', () => CAD.History.undo());
     document.getElementById('redo-btn').addEventListener('click', () => CAD.History.redo());

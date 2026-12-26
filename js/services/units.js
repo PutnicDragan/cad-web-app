@@ -32,6 +32,7 @@
     SYSTEMS,
     system: 'unitless',
     unit: 'unit',
+    snapping: true,
     events: new CAD.Emitter(),
 
     gridStep() {
@@ -39,6 +40,7 @@
     },
 
     snap(v) {
+      if (!this.snapping) return v;
       const step = this.gridStep();
       return Math.round(v / step) * step;
     },
@@ -69,6 +71,11 @@
         this.unit = units.unit;
         this._changed();
       }
+    },
+
+    setSnapping(enabled) {
+      this.snapping = enabled;
+      this.events.emit('changed');
     },
 
     _changed() {

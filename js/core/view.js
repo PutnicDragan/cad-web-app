@@ -6,6 +6,7 @@
     mouse: { x: 0, y: 0, worldX: 0, worldY: 0 },
     events: new CAD.Emitter(),
     overlays: new Set(),
+    gridVisible: true,
     _panning: null,
     _scheduled: false,
 
@@ -61,6 +62,12 @@
         this.overlays.delete(fn);
         this.requestRender();
       };
+    },
+
+    setGridVisible(visible) {
+      this.gridVisible = visible;
+      this.events.emit('grid:changed');
+      this.requestRender();
     },
 
     zoomBy(factor) {

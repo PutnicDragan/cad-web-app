@@ -2,9 +2,11 @@
 
 A modern 2D CAD web application with an event-driven ECS (Entity Component System) core,
 associative dimensions, and a geometric constraint solver.
-Current version: **v3.0.0**.
+Current version: **v3.1.0**.
 
 ## Features
+
+- **AutoCAD-style ribbon UI**: tabbed Home / Modify / Dimensions / View ribbon with grouped commands and large/small buttons, plus Grid and Snap toggles in the status bar
 
 - **Units**: Unitless, Metric (mm/cm/m), and Imperial (in/ft) systems with a settings panel
   - Geometry is stored in millimeters internally; switching units never rescales drawings
@@ -101,6 +103,7 @@ js/
 
 ## Changelog
 
+- **v3.1.0** — AutoCAD-style ribbon UI: tabbed ribbon with command groups, restyled dark theme, Grid/Snap status bar toggles
 - **v3.0.0** — Associative + driving dimensions, constraint solver (6 types), arc tool, rotate/scale, JSDoc + jsconfig type checking
 - **v2.0.1** — Hit-test filled shapes by interior
 - **v2.0.0** — ECS architecture rework: modular core (world, events, view), systems, services, and pluggable tools

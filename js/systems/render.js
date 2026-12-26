@@ -153,10 +153,10 @@
       const canvas = view.canvas;
       if (!ctx) return;
 
-      ctx.fillStyle = '#0d1117';
+      ctx.fillStyle = '#141414';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      if (showGrid) drawGrid(ctx, canvas, view.camera);
+      if (showGrid && view.gridVisible) drawGrid(ctx, canvas, view.camera);
 
       for (const id of CAD.App.world.query('geometry', 'style')) {
         drawEntity(ctx, id);

@@ -8,101 +8,207 @@
 </head>
 <body>
   <div id="app">
-    <!-- Top toolbar -->
-    <header class="toolbar">
-      <div class="toolbar-left">
+    <header class="ribbon">
+      <div class="ribbon-top">
         <div class="logo">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M3 17L9 5L15 17M6 13H12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="18" cy="7" r="3" stroke="currentColor" stroke-width="2"/>
           </svg>
           <span>CAD Studio</span>
         </div>
-        <div class="divider"></div>
-        <div class="tool-group" id="tool-group">
-          <button class="tool-btn active" data-tool="select" title="Select (V)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
-            </svg>
-          </button>
-          <button class="tool-btn" data-tool="pan" title="Pan (H)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/>
-              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
-            </svg>
-          </button>
-          <div class="divider"></div>
-          <button class="tool-btn" data-tool="line" title="Line (L)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="5" y1="19" x2="19" y2="5"/>
-            </svg>
-          </button>
-          <button class="tool-btn" data-tool="rect" title="Rectangle (R)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="18" height="18" rx="1"/>
-            </svg>
-          </button>
-          <button class="tool-btn" data-tool="circle" title="Circle (C)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="9"/>
-            </svg>
-          </button>
-          <button class="tool-btn" data-tool="polyline" title="Polyline (P) — click points, Enter/double-click to finish">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="3 17 9 7 15 17 21 7"/>
-            </svg>
-          </button>
-          <button class="tool-btn" data-tool="arc" title="Arc (A) — 3 clicks: start, end, point on arc">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M4 18A10 10 0 0 1 20 8"/>
-            </svg>
-          </button>
-          <button class="tool-btn" data-tool="dimension" title="Dimension (D) — click a line/circle, or two points">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M3 12h18M3 12l4-2M3 12l4 2M21 12l-4-2M21 12l-4 2"/>
-            </svg>
-          </button>
-        </div>
+        <nav class="ribbon-tabs">
+          <button class="ribbon-tab active" data-tab="home">Home</button>
+          <button class="ribbon-tab" data-tab="modify">Modify</button>
+          <button class="ribbon-tab" data-tab="annotate">Dimensions</button>
+          <button class="ribbon-tab" data-tab="view">View</button>
+        </nav>
       </div>
-      <div class="toolbar-right">
-        <button class="icon-btn" id="undo-btn" title="Undo (Ctrl+Z)" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
-          </svg>
-        </button>
-        <button class="icon-btn" id="redo-btn" title="Redo (Ctrl+Shift+Z)" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
-          </svg>
-        </button>
-        <div class="divider"></div>
-        <span class="zoom-label" id="zoom-label">100%</span>
-        <button class="icon-btn" id="zoom-out" title="Zoom out">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/>
-          </svg>
-        </button>
-        <button class="icon-btn" id="zoom-in" title="Zoom in">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/>
-          </svg>
-        </button>
-        <button class="icon-btn" id="zoom-fit" title="Fit to screen">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
-          </svg>
-        </button>
+
+      <div class="ribbon-body">
+        <section class="ribbon-page active" data-page="home">
+          <div class="ribbon-group">
+            <div class="ribbon-group-content">
+              <button class="ribbon-btn big" data-tool="select" title="Select (V)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
+                </svg>
+                <span>Select</span>
+              </button>
+              <button class="ribbon-btn big" data-tool="pan" title="Pan (H)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/>
+                  <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+                </svg>
+                <span>Pan</span>
+              </button>
+            </div>
+            <span class="ribbon-group-label">Tools</span>
+          </div>
+
+          <div class="ribbon-group">
+            <div class="ribbon-group-content grid">
+              <button class="ribbon-btn" data-tool="line" title="Line (L)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="5" y1="19" x2="19" y2="5"/>
+                </svg>
+                <span>Line</span>
+              </button>
+              <button class="ribbon-btn" data-tool="rect" title="Rectangle (R)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="1"/>
+                </svg>
+                <span>Rectangle</span>
+              </button>
+              <button class="ribbon-btn" data-tool="circle" title="Circle (C)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="9"/>
+                </svg>
+                <span>Circle</span>
+              </button>
+              <button class="ribbon-btn" data-tool="arc" title="Arc (A) — 3 clicks">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 18A10 10 0 0 1 20 8"/>
+                </svg>
+                <span>Arc</span>
+              </button>
+              <button class="ribbon-btn" data-tool="polyline" title="Polyline (P)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 17 9 7 15 17 21 7"/>
+                </svg>
+                <span>Polyline</span>
+              </button>
+            </div>
+            <span class="ribbon-group-label">Draw</span>
+          </div>
+
+          <div class="ribbon-group">
+            <div class="ribbon-group-content">
+              <button class="ribbon-btn big" id="undo-btn" title="Undo (Ctrl+Z)" disabled>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+                </svg>
+                <span>Undo</span>
+              </button>
+              <button class="ribbon-btn big" id="redo-btn" title="Redo (Ctrl+Shift+Z)" disabled>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
+                </svg>
+                <span>Redo</span>
+              </button>
+            </div>
+            <span class="ribbon-group-label">History</span>
+          </div>
+        </section>
+
+        <section class="ribbon-page" data-page="modify">
+          <div class="ribbon-group">
+            <div class="ribbon-group-content ribbon-form">
+              <label>Angle
+                <input type="number" id="rotate-angle" value="90" step="15"> °
+                <button class="ribbon-btn" id="rotate-btn">Rotate</button>
+              </label>
+              <label>Factor
+                <input type="number" id="scale-factor" value="2" step="0.5" min="0.1">
+                <button class="ribbon-btn" id="scale-btn">Scale</button>
+              </label>
+            </div>
+            <span class="ribbon-group-label">Transform</span>
+          </div>
+
+          <div class="ribbon-group">
+            <div class="ribbon-group-content grid">
+              <button class="ribbon-btn" id="copy-btn" title="Copy (Ctrl+C)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <span>Copy</span>
+              </button>
+              <button class="ribbon-btn" id="paste-btn" title="Paste (Ctrl+V)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                  <rect x="8" y="2" width="8" height="4" rx="1"/>
+                </svg>
+                <span>Paste</span>
+              </button>
+              <button class="ribbon-btn" id="duplicate-btn" title="Duplicate (Ctrl+D)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  <line x1="12" y1="5" x2="12" y2="9"/><line x1="10" y1="7" x2="14" y2="7"/>
+                </svg>
+                <span>Duplicate</span>
+              </button>
+              <button class="ribbon-btn danger" id="delete-selected-btn" title="Delete (Del)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                <span>Delete</span>
+              </button>
+            </div>
+            <span class="ribbon-group-label">Clipboard</span>
+          </div>
+        </section>
+
+        <section class="ribbon-page" data-page="annotate">
+          <div class="ribbon-group">
+            <div class="ribbon-group-content">
+              <button class="ribbon-btn big" data-tool="dimension" title="Dimension (D) — click a line/circle, or two points">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 12h18M3 12l4-2M3 12l4 2M21 12l-4-2M21 12l-4 2"/>
+                </svg>
+                <span>Dimension</span>
+              </button>
+            </div>
+            <span class="ribbon-group-label">Dimensions</span>
+          </div>
+
+          <div class="ribbon-group">
+            <div class="ribbon-group-content grid">
+              <button class="ribbon-btn" id="con-horizontal">Horizontal</button>
+              <button class="ribbon-btn" id="con-vertical">Vertical</button>
+              <button class="ribbon-btn" id="con-coincident">Coincident</button>
+              <button class="ribbon-btn" id="con-parallel">Parallel</button>
+              <button class="ribbon-btn" id="con-perpendicular">Perpendicular</button>
+              <button class="ribbon-btn" id="con-fixed">Fixed</button>
+            </div>
+            <span class="ribbon-group-label">Constraints</span>
+          </div>
+        </section>
+
+        <section class="ribbon-page" data-page="view">
+          <div class="ribbon-group">
+            <div class="ribbon-group-content">
+              <button class="ribbon-btn big" id="zoom-in" title="Zoom in">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/>
+                </svg>
+                <span>Zoom In</span>
+              </button>
+              <button class="ribbon-btn big" id="zoom-out" title="Zoom out">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/>
+                </svg>
+                <span>Zoom Out</span>
+              </button>
+              <button class="ribbon-btn big" id="zoom-fit" title="Fit to screen">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                </svg>
+                <span>Zoom Fit</span>
+              </button>
+            </div>
+            <span class="ribbon-group-label">Zoom · <span id="zoom-label">100%</span></span>
+          </div>
+        </section>
       </div>
     </header>
 
     <div class="main">
-      <!-- Canvas area -->
       <div class="canvas-container" id="canvas-container">
         <canvas id="canvas"></canvas>
-        <div class="canvas-hint" id="canvas-hint">Select a tool and start drawing</div>
+        <div class="canvas-hint" id="canvas-hint">Pick a draw tool from the ribbon and start drafting</div>
       </div>
 
-      <!-- Properties panel -->
       <aside class="properties-panel">
         <div class="panel-section">
           <h3>Units</h3>
@@ -151,30 +257,7 @@
         </div>
 
         <div class="panel-section">
-          <h3>Modify</h3>
-          <div class="property-row">
-            <label>Rotate</label>
-            <input type="number" id="rotate-angle" value="90" step="15">
-            <span class="range-value">°</span>
-            <button class="panel-btn" id="rotate-btn">Apply</button>
-          </div>
-          <div class="property-row">
-            <label>Scale</label>
-            <input type="number" id="scale-factor" value="2" step="0.5" min="0.1">
-            <button class="panel-btn" id="scale-btn">Apply</button>
-          </div>
-        </div>
-
-        <div class="panel-section">
           <h3>Constraints</h3>
-          <div class="button-grid">
-            <button class="panel-btn" id="con-horizontal">Horizontal</button>
-            <button class="panel-btn" id="con-vertical">Vertical</button>
-            <button class="panel-btn" id="con-coincident">Coincident</button>
-            <button class="panel-btn" id="con-parallel">Parallel</button>
-            <button class="panel-btn" id="con-perpendicular">Perpendicular</button>
-            <button class="panel-btn" id="con-fixed">Fixed</button>
-          </div>
           <div id="constraint-list" class="constraint-list"></div>
         </div>
 
@@ -200,10 +283,11 @@
       </aside>
     </div>
 
-    <!-- Status bar -->
     <footer class="statusbar">
       <span id="status-coords">X: 0, Y: 0</span>
       <div class="status-right">
+        <button class="status-toggle active" id="toggle-grid" title="Toggle grid display">Grid</button>
+        <button class="status-toggle active" id="toggle-snap" title="Toggle grid snapping">Snap</button>
         <span id="status-flash"></span>
         <span id="status-count">0 elements</span>
         <span id="status-version"></span>
