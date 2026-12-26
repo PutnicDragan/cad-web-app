@@ -48,13 +48,13 @@
       },
 
       onMouseDown(pos) {
-        draft = defs.create(CAD.Units.snap(pos.world.x), CAD.Units.snap(pos.world.y));
+        draft = defs.create(CAD.Snapping.current.x, CAD.Snapping.current.y);
         CAD.View.requestRender();
       },
 
       onMouseMove(pos) {
         if (!draft) return;
-        defs.update(draft, CAD.Units.snap(pos.world.x), CAD.Units.snap(pos.world.y));
+        defs.update(draft, CAD.Snapping.current.x, CAD.Snapping.current.y);
         CAD.View.requestRender();
       },
 

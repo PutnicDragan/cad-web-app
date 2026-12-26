@@ -23,7 +23,7 @@
   function drawOverlay(ctx) {
     if (stage === 0) return;
     const view = CAD.View;
-    const m = { x: CAD.Units.snap(view.mouse.worldX), y: CAD.Units.snap(view.mouse.worldY) };
+    const m = { x: CAD.Snapping.current.x, y: CAD.Snapping.current.y };
     ctx.save();
     ctx.strokeStyle = CAD.DraftStyle.strokeColor;
     ctx.globalAlpha = 0.6;
@@ -69,8 +69,8 @@
     },
 
     onMouseDown(pos) {
-      const x = CAD.Units.snap(pos.world.x);
-      const y = CAD.Units.snap(pos.world.y);
+      const x = CAD.Snapping.current.x;
+      const y = CAD.Snapping.current.y;
       if (stage === 0) {
         p1 = { x, y };
         stage = 1;

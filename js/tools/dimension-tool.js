@@ -26,7 +26,7 @@
       ? CAD.Geo.getRefPoint(CAD.App.world.getComponent(pendingA.id, 'geometry'), pendingA.point)
       : pendingA;
     if (!p) return;
-    const m = { x: CAD.Units.snap(view.mouse.worldX), y: CAD.Units.snap(view.mouse.worldY) };
+    const m = { x: CAD.Snapping.current.x, y: CAD.Snapping.current.y };
     const a = view.worldToScreen(p.x, p.y);
     const b = view.worldToScreen(m.x, m.y);
     ctx.save();
@@ -79,7 +79,7 @@
         );
         return;
       }
-      handlePoint({ x: CAD.Units.snap(x), y: CAD.Units.snap(y) });
+      handlePoint({ x: CAD.Snapping.current.x, y: CAD.Snapping.current.y });
     },
 
     onEscape() {

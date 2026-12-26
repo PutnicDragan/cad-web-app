@@ -35,7 +35,7 @@
       const p = view.worldToScreen(points[i].x, points[i].y);
       ctx.lineTo(p.x, p.y);
     }
-    const m = view.worldToScreen(CAD.Units.snap(view.mouse.worldX), CAD.Units.snap(view.mouse.worldY));
+    const m = view.worldToScreen(CAD.Snapping.current.x, CAD.Snapping.current.y);
     ctx.lineTo(m.x, m.y);
     ctx.stroke();
 
@@ -64,8 +64,8 @@
     },
 
     onMouseDown(pos) {
-      const x = CAD.Units.snap(pos.world.x);
-      const y = CAD.Units.snap(pos.world.y);
+      const x = CAD.Snapping.current.x;
+      const y = CAD.Snapping.current.y;
       const last = points[points.length - 1];
       if (!last || last.x !== x || last.y !== y) points.push({ x, y });
       CAD.View.requestRender();

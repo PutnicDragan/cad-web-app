@@ -36,7 +36,7 @@
     events: new CAD.Emitter(),
 
     gridStep() {
-      return SYSTEMS[this.system].gridStep;
+      return CAD.Grid ? CAD.Grid.subStep() : 10;
     },
 
     snap(v) {

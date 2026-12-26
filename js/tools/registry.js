@@ -98,6 +98,7 @@
       canvas.addEventListener('mousedown', (e) => {
         const pos = getPos(e);
         document.getElementById('canvas-hint').classList.add('hidden');
+        CAD.Snapping.update(pos.world.x, pos.world.y);
         if (e.button === 1 || (e.button === 0 && e.altKey)) {
           e.preventDefault();
           CAD.View.startPan(pos.sx, pos.sy);
@@ -111,6 +112,8 @@
         const pos = getPos(e);
         CAD.View.mouse = { x: pos.sx, y: pos.sy, worldX: pos.world.x, worldY: pos.world.y };
         CAD.View.events.emit('mouse:moved');
+        CAD.Snapping.update(pos.world.x, pos.world.y);
+        CAD.View.requestRender();
         if (CAD.View.isPanning()) {
           CAD.View.updatePan(pos.sx, pos.sy);
           return;

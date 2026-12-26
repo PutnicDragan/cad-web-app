@@ -2,10 +2,18 @@
 
 A modern 2D CAD web application with an event-driven ECS (Entity Component System) core,
 associative dimensions, and a geometric constraint solver.
-Current version: **v3.1.0**.
+Current version: **v4.0.0**.
 
 ## Features
 
+- **Configurable grid**: sub-grid and main-grid sizes, configured per unit system
+  (unitless / metric / imperial) and displayed in the active units
+- **Smart snapping**: grid, key points (endpoints/midpoints/centers), and line/edge
+  proximity snapping with priority and visual markers — toggled from the status bar
+- **Layers**: add/delete layers, toggle visibility, set the current layer; new entities
+  are auto-assigned, hidden layers are excluded from rendering and picking
+- **History timeline**: every change is labeled and listed in the History panel —
+  click any past entry to jump back to that state
 - **AutoCAD-style ribbon UI**: tabbed Home / Modify / Dimensions / View ribbon with grouped commands and large/small buttons, plus Grid and Snap toggles in the status bar
 
 - **Units**: Unitless, Metric (mm/cm/m), and Imperial (in/ft) systems with a settings panel
@@ -53,6 +61,9 @@ js/
 │   └── constraints.js  #   Constraint solver (horizontal/vertical/parallel/perpendicular/coincident/fixed)
 ├── services/       # Application services
 │   ├── units.js        # Unit systems, formatting, snapping, preferences
+│   ├── grid.js         #   Sub/main grid configuration per unit system
+│   ├── snapping.js     #   Smart snapping: points, lines, grid + markers
+│   ├── layers.js       #   Layers: visibility, current layer, persistence
 │   ├── selection.js    # Current selection + events
 │   ├── editing.js      # Copy/paste/duplicate/delete/nudge actions
 │   └── persistence.js  # Autosave, localStorage, JSON import/export, PNG export
@@ -103,6 +114,7 @@ js/
 
 ## Changelog
 
+- **v4.0.0** — Configurable sub/main grids per unit system, smart snapping (points/lines/grid), layers system, history timeline with jump-to-state
 - **v3.1.0** — AutoCAD-style ribbon UI: tabbed ribbon with command groups, restyled dark theme, Grid/Snap status bar toggles
 - **v3.0.0** — Associative + driving dimensions, constraint solver (6 types), arc tool, rotate/scale, JSDoc + jsconfig type checking
 - **v2.0.1** — Hit-test filled shapes by interior

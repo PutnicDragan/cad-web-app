@@ -290,14 +290,113 @@
     });
   }
 
+  function initGrid() {
+    const sub = document.getElementById('grid-sub');
+    const main = document.getElementById('grid-main');
+    const sync = () => {
+      sub.value = parseFloat(CAD.Grid.toDisplay(CAD.Grid.config().sub).toFixed(3));
+      main.value = parseFloat(CAD.Grid.toDisplay(CAD.Grid.config().main).toFixed(3));
+      document.getElementById('grid-unit').textContent = CAD.Grid.unitLabel();
+      document.getElementById('grid-unit-main').textContent = CAD.Grid.unitLabel();
+    };
+    sub.addEventListener('change', () => {
+      const v = parseFloat(sub.value);
+      if (v > 0) CAD.Grid.setSub(CAD.Grid.fromDisplay(v));
+      sync();
+    });
+    main.addEventListener('change', () => {
+      const v = parseFloat(main.value);
+      if (v > 0) CAD.Grid.setMain(CAD.Grid.fromDisplay(v));
+      sync();
+    });
+    CAD.Grid.events.on('changed', sync);
+    CAD.Units.events.on('changed', sync);
+    sync();
+  }
+
+  function initLayers() {
+    const list = document.getElementById('layer-list');
+    const sync = () => {
+      list.innerHTML = '';
+      for (const layer of CAD.Layers.layers) {
+        const row = document.createElement('div');
+        row.className = 'layer-row' + (layer.id === CAD.Layers.currentId ? ' current' : '');
+        const vis = document.createElement('input');
+        vis.type = 'checkbox';
+        vis.checked = layer.visible;
+        vis.title = 'Toggle visibility';
+        vis.addEventListener('change', () => CAD.Layers.setVisible(layer.id, vis.checked));
+        const name = document.createElement('span');
+        name.className = 'layer-name';
+        name.textContent = layer.name;
+        row.addEventListener('click', (e) => {
+          if (e.target === vis) return;
+          CAD.Layers.setCurrent(layer.id);
+        });
+        const del = document.createElement('button');
+        del.textContent = '✕';
+        del.className = 'layer-del';
+        del.title = 'Delete layer (entities move to first layer)';
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          CAD.Layers.remove(layer.id);
+        });
+        row.appendChild(vis);
+        row.appendChild(name);
+        row.appendChild(del);
+        list.appendChild(row);
+      }
+    };
+    document.getElementById('add-layer-btn').addEventListener('click', () => CAD.Layers.add());
+    CAD.Layers.events.on('changed', sync);
+    sync();
+  }
+
+  function initHistory() {
+    const list = document.getElementById('history-list');
+    const sync = () => {
+      list.innerHTML = '';
+      const { past, future } = CAD.History.list();
+      for (const entry of past) {
+        const row = document.createElement('div');
+        row.className = 'history-item';
+        row.title = 'Jump back to before this change';
+        const label = document.createElement('span');
+        label.textContent = entry.label;
+        const time = document.createElement('span');
+        time.className = 'history-time';
+        time.textContent = new Date(entry.time).toLocaleTimeString();
+        row.appendChild(label);
+        row.appendChild(time);
+        row.addEventListener('click', () => CAD.History.goTo(entry.id));
+        list.appendChild(row);
+      }
+      const current = document.createElement('div');
+      current.className = 'history-item current';
+      current.textContent = 'Current state';
+      list.appendChild(current);
+      for (const entry of future) {
+        const row = document.createElement('div');
+        row.className = 'history-item undone';
+        row.textContent = `${entry.label} (undone)`;
+        list.appendChild(row);
+      }
+    };
+    CAD.History.events.on('changed', sync);
+    sync();
+  }
+
   CAD.Panels = {
     init() {
       initToolbar();
       initProperties();
       initUnits();
+      initGrid();
       initModify();
       initConstraints();
       initSelectionPanel();
+      initLayers();
+      initHistory();
       initProject();
     },
   };

@@ -16,7 +16,9 @@
 
     create(components) {
       const id = this.nextId++;
-      this._entities.set(id, { components: Object.assign({}, components) });
+      const comps = Object.assign({}, components);
+      if (CAD.Layers && !comps.layer) comps.layer = { layerId: CAD.Layers.currentId };
+      this._entities.set(id, { components: comps });
       this.events.emit('entity:added', { id });
       return id;
     }

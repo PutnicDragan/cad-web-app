@@ -8,6 +8,7 @@
       app: 'cad-studio',
       version: CAD.App.version,
       units: { system: CAD.Units.system, unit: CAD.Units.unit },
+      layers: CAD.Layers.serialize(),
       world: CAD.App.world.serialize(),
     };
   }
@@ -16,6 +17,7 @@
     if (!data || !data.world || !Array.isArray(data.world.entities)) {
       throw new Error('Invalid project file');
     }
+    if (data.layers) CAD.Layers.deserialize(data.layers);
     CAD.App.world.deserialize(data.world);
     if (data.units) CAD.Units.apply(data.units);
   }

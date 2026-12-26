@@ -561,3 +561,99 @@ input[type="number"]:focus {
   background: var(--border);
   border-radius: 3px;
 }
+
+.layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.layer-row:hover {
+  background: var(--bg-tertiary);
+}
+
+.layer-row.current {
+  background: var(--bg-tertiary);
+  outline: 1px solid var(--accent);
+}
+
+.layer-row input[type="checkbox"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.layer-name {
+  flex: 1;
+  color: var(--text-primary);
+}
+
+.layer-del {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 11px;
+}
+
+.layer-del:hover {
+  color: var(--danger);
+}
+
+#add-layer-btn {
+  width: 100%;
+}
+
+.history-list {
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.history-item:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.history-item.current {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  cursor: default;
+  font-weight: 600;
+}
+
+.history-item.undone {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.history-time {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}

@@ -14,6 +14,7 @@
     const ids = CAD.App.world.query('geometry');
     const tol = 5 / CAD.View.camera.zoom;
     for (let i = ids.length - 1; i >= 0; i--) {
+      if (!CAD.Layers.isVisible(CAD.App.world.get(ids[i]))) continue;
       const geometry = CAD.App.world.getComponent(ids[i], 'geometry');
       const style = CAD.App.world.getComponent(ids[i], 'style');
       const padded = tol + (style ? style.strokeWidth / 2 : 0);
@@ -21,6 +22,7 @@
     }
     const dimIds = CAD.App.world.query('dimension');
     for (let i = dimIds.length - 1; i >= 0; i--) {
+      if (!CAD.Layers.isVisible(CAD.App.world.get(dimIds[i]))) continue;
       const dim = CAD.App.world.getComponent(dimIds[i], 'dimension');
       if (CAD.Dimensions.hitTest(dim, x, y, tol)) return dimIds[i];
     }

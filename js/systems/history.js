@@ -6,6 +6,7 @@
   const redoStack = [];
   const events = new CAD.Emitter();
   let world = null;
+  let counter = 0;
 
   function snapshot() {
     return JSON.stringify(world.serialize());
@@ -15,10 +16,30 @@
     world.deserialize(JSON.parse(snap));
   }
 
-  function pushUndo(snap) {
-    undoStack.push(snap);
+  function makeEntry(label, snap) {
+    return { id: ++counter, label, snap, time: Date.now() };
+  }
+
+  function pushUndo(entry) {
+    undoStack.push(entry);
     if (undoStack.length > MAX_HISTORY) undoStack.shift();
     redoStack.length = 0;
+    events.emit('changed');
+  }
+
+  function doUndo() {
+    if (undoStack.length === 0) return;
+    const entry = undoStack.pop();
+    redoStack.push(makeEntry(entry.label, snapshot()));
+    restore(entry.snap);
+    events.emit('changed');
+  }
+
+  function doRedo() {
+    if (redoStack.length === 0) return;
+    const entry = redoStack.pop();
+    undoStack.push(makeEntry(entry.label, snapshot()));
+    restore(entry.snap);
     events.emit('changed');
   }
 
@@ -32,7 +53,7 @@
     run(label, fn) {
       const before = snapshot();
       fn();
-      if (snapshot() !== before) pushUndo(before);
+      if (snapshot() !== before) pushUndo(makeEntry(label, before));
     },
 
     begin(label) {
@@ -42,7 +63,7 @@
         commit() {
           if (settled) return;
           settled = true;
-          if (snapshot() !== before) pushUndo(before);
+          if (snapshot() !== before) pushUndo(makeEntry(label, before));
         },
         rollback() {
           if (settled) return;
@@ -53,17 +74,27 @@
     },
 
     undo() {
-      if (undoStack.length === 0) return;
-      redoStack.push(snapshot());
-      restore(undoStack.pop());
-      events.emit('changed');
+      doUndo();
     },
 
     redo() {
-      if (redoStack.length === 0) return;
-      undoStack.push(snapshot());
-      restore(redoStack.pop());
-      events.emit('changed');
+      doRedo();
+    },
+
+    goTo(id) {
+      if (!undoStack.some((e) => e.id === id)) return;
+      let guard = 0;
+      while (undoStack.length > 0 && undoStack[undoStack.length - 1].id !== id && guard++ < 1000) {
+        doUndo();
+      }
+      if (undoStack.length > 0 && undoStack[undoStack.length - 1].id === id) doUndo();
+    },
+
+    list() {
+      return {
+        past: undoStack.map((e) => ({ id: e.id, label: e.label, time: e.time })),
+        future: redoStack.map((e) => ({ id: e.id, label: e.label, time: e.time })),
+      };
     },
 
     canUndo() {

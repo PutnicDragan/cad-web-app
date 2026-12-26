@@ -2,7 +2,7 @@
   'use strict';
 
   function drawGrid(ctx, canvas, camera) {
-    const step = CAD.Units.gridStep();
+    const step = CAD.Grid.subStep();
     const gridSize = step * camera.zoom;
     if (gridSize < 4) return;
 
@@ -22,8 +22,8 @@
     }
     ctx.stroke();
 
-    const majorSize = step * 10 * camera.zoom;
-    if (majorSize >= 20) {
+    const majorSize = CAD.Grid.mainStep() * camera.zoom;
+    if (majorSize >= 20 && CAD.Grid.mainStep() > step) {
       const majorOffsetX = ((-camera.x * camera.zoom + canvas.width / 2) % majorSize + majorSize) % majorSize;
       const majorOffsetY = ((-camera.y * camera.zoom + canvas.height / 2) % majorSize + majorSize) % majorSize;
       ctx.strokeStyle = 'rgba(255,255,255,0.08)';
@@ -88,6 +88,7 @@
   function drawDimensions(ctx) {
     const view = CAD.View;
     for (const id of CAD.App.world.query('dimension')) {
+      if (!CAD.Layers.isVisible(CAD.App.world.get(id))) continue;
       const dim = CAD.App.world.getComponent(id, 'dimension');
       const info = CAD.Dimensions.drawInfo(dim);
       if (!info) continue;
@@ -144,6 +145,7 @@
       }
       CAD.Selection.events.on('changed', () => CAD.View.requestRender());
       CAD.Units.events.on('changed', () => CAD.View.requestRender());
+      CAD.Grid.events.on('changed', () => CAD.View.requestRender());
       CAD.View.requestRender();
     },
 
@@ -159,6 +161,7 @@
       if (showGrid && view.gridVisible) drawGrid(ctx, canvas, view.camera);
 
       for (const id of CAD.App.world.query('geometry', 'style')) {
+        if (!CAD.Layers.isVisible(CAD.App.world.get(id))) continue;
         drawEntity(ctx, id);
       }
 
