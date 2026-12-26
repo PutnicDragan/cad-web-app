@@ -3,11 +3,11 @@
 
   function initToolbar() {
     document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
-      btn.addEventListener('click', () => CAD.Tools.set(btn.dataset.tool));
+      btn.addEventListener('click', () => CAD.Tools.set(/** @type {HTMLElement} */ (btn).dataset.tool));
     });
     CAD.Tools.events.on('changed', ({ name }) => {
       document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.tool === name);
+        btn.classList.toggle('active', /** @type {HTMLElement} */ (btn).dataset.tool === name);
       });
     });
 
@@ -108,12 +108,112 @@
     sync();
   }
 
+  function selectedGeometryId() {
+    const components = CAD.Selection.get();
+    return components && components.geometry ? CAD.Selection.id : null;
+  }
+
+  function initModify() {
+    document.getElementById('rotate-btn').addEventListener('click', () => {
+      const id = selectedGeometryId();
+      if (id === null) {
+        CAD.StatusBar.flash('Select an entity');
+        return;
+      }
+      const angle = parseFloat(document.getElementById('rotate-angle').value) * (Math.PI / 180);
+      CAD.History.run('rotate', () => {
+        const g = CAD.App.world.getComponent(id, 'geometry');
+        const b = CAD.Geo.bounds(g);
+        const rotated = CAD.Geo.rotate(g, (b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, angle);
+        CAD.App.world.setComponent(id, 'geometry', rotated);
+      });
+    });
+
+    document.getElementById('scale-btn').addEventListener('click', () => {
+      const id = selectedGeometryId();
+      if (id === null) {
+        CAD.StatusBar.flash('Select an entity');
+        return;
+      }
+      const factor = parseFloat(document.getElementById('scale-factor').value);
+      if (!(factor > 0)) {
+        CAD.StatusBar.flash('Invalid scale factor');
+        return;
+      }
+      CAD.History.run('scale', () => {
+        const g = CAD.App.world.getComponent(id, 'geometry');
+        const b = CAD.Geo.bounds(g);
+        const scaled = CAD.Geo.scale(g, (b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, factor);
+        CAD.App.world.setComponent(id, 'geometry', scaled);
+      });
+    });
+  }
+
+  function initConstraints() {
+    const simple = (type, needsLine) => {
+      document.getElementById(`con-${type}`).addEventListener('click', () => {
+        const id = selectedGeometryId();
+        if (id === null) {
+          CAD.StatusBar.flash('Select an entity');
+          return;
+        }
+        if (needsLine && CAD.App.world.getComponent(id, 'geometry').kind !== 'line') {
+          CAD.StatusBar.flash('Select a line');
+          return;
+        }
+        CAD.History.run(type + ' constraint', () => CAD.Constraints.add(type, [{ id }]));
+      });
+    };
+    simple('horizontal', true);
+    simple('vertical', true);
+    simple('fixed', false);
+
+    document.getElementById('con-coincident').addEventListener('click', () => CAD.ConstraintTool.pick('coincident'));
+    document.getElementById('con-parallel').addEventListener('click', () => CAD.ConstraintTool.pick('parallel'));
+    document.getElementById('con-perpendicular').addEventListener('click', () => CAD.ConstraintTool.pick('perpendicular'));
+
+    const list = document.getElementById('constraint-list');
+    const sync = () => {
+      list.innerHTML = '';
+      for (const { id, data } of CAD.Constraints.list()) {
+        const row = document.createElement('div');
+        row.className = 'constraint-item';
+        const refs = data.refs.map((r) => `#${r.id}${r.point ? '.' + r.point : ''}`).join(' ↔ ');
+        const label = document.createElement('span');
+        label.textContent = `${data.type} ${refs}`;
+        const remove = document.createElement('button');
+        remove.textContent = '✕';
+        remove.title = 'Remove constraint';
+        remove.addEventListener('click', () => CAD.History.run('remove constraint', () => CAD.Constraints.remove(id)));
+        row.appendChild(label);
+        row.appendChild(remove);
+        list.appendChild(row);
+      }
+    };
+    for (const event of ['entity:added', 'entity:removed', 'world:replaced']) {
+      CAD.App.world.events.on(event, sync);
+    }
+    sync();
+  }
+
   function initSelectionPanel() {
     const info = document.getElementById('selection-info');
     const deleteBtn = document.getElementById('delete-btn');
     deleteBtn.addEventListener('click', () => CAD.Editing.deleteSelected());
 
-    const labels = { line: 'Line', rect: 'Rectangle', circle: 'Circle', polyline: 'Polyline' };
+    info.addEventListener('click', (e) => {
+      const target = /** @type {HTMLElement} */ (e.target);
+      if (target.id !== 'dim-apply') return;
+      const id = CAD.Selection.id;
+      if (id === null) return;
+      const value = parseFloat(document.getElementById('dim-value').value);
+      CAD.History.run('drive dimension', () => {
+        const dim = CAD.App.world.getComponent(id, 'dimension');
+        if (dim && !CAD.Dimensions.applyValue(dim, value)) CAD.StatusBar.flash('Cannot drive this dimension');
+      });
+    });
+
+    const labels = { line: 'Line', rect: 'Rectangle', circle: 'Circle', arc: 'Arc', polyline: 'Polyline' };
 
     const sync = () => {
       const components = CAD.Selection.get();
@@ -122,12 +222,27 @@
         info.innerHTML = '<p class="muted">Nothing selected</p>';
         return;
       }
+      if (components.dimension) {
+        const dim = components.dimension;
+        const value = CAD.Dimensions.value(dim);
+        const typeLabel = dim.kind === 'linear' ? 'Linear dimension' : 'Radial dimension';
+        const drive = CAD.Dimensions.canDrive(dim)
+          ? `<div class="property-row"><input type="number" id="dim-value" step="any" value="${value != null ? value.toFixed(2) : ''}"><button class="panel-btn" id="dim-apply">Apply</button></div>`
+          : '<p class="muted">Driven by geometry</p>';
+        info.innerHTML = `
+          <div class="sel-item"><span>Type</span><strong>${typeLabel}</strong></div>
+          <div class="sel-item"><span>Value</span><strong>${value != null ? CAD.Units.formatLength(value) : 'Broken reference'}</strong></div>
+          ${drive}
+        `;
+        return;
+      }
       const g = components.geometry;
       const style = components.style || {};
       let details = '';
       if (g.kind === 'line') details = `Length: ${CAD.Units.formatLength(Math.hypot(g.x2 - g.x1, g.y2 - g.y1))}`;
       else if (g.kind === 'rect') details = `${CAD.Units.formatLength(g.width)} × ${CAD.Units.formatLength(g.height)}`;
       else if (g.kind === 'circle') details = `R: ${CAD.Units.formatLength(g.radius)}`;
+      else if (g.kind === 'arc') details = `R: ${CAD.Units.formatLength(g.radius)}`;
       else if (g.kind === 'polyline') details = `${g.points.length} points`;
       info.innerHTML = `
         <div class="sel-item"><span>Type</span><strong>${labels[g.kind]}</strong></div>
@@ -154,8 +269,9 @@
       document.getElementById('import-file').click();
     });
     document.getElementById('import-file').addEventListener('change', (e) => {
-      if (e.target.files[0]) CAD.Persistence.importJSON(e.target.files[0]);
-      e.target.value = '';
+      const input = /** @type {HTMLInputElement} */ (e.target);
+      if (input.files[0]) CAD.Persistence.importJSON(input.files[0]);
+      input.value = '';
     });
   }
 
@@ -164,6 +280,8 @@
       initToolbar();
       initProperties();
       initUnits();
+      initModify();
+      initConstraints();
       initSelectionPanel();
       initProject();
     },

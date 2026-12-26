@@ -59,7 +59,7 @@
       return;
     }
 
-    const toolKeys = { v: 'select', h: 'pan', l: 'line', r: 'rect', c: 'circle', p: 'polyline' };
+    const toolKeys = { v: 'select', h: 'pan', l: 'line', r: 'rect', c: 'circle', p: 'polyline', a: 'arc', d: 'dimension' };
     if (toolKeys[key]) {
       set(toolKeys[key]);
       return;

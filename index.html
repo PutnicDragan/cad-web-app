@@ -52,6 +52,16 @@
               <polyline points="3 17 9 7 15 17 21 7"/>
             </svg>
           </button>
+          <button class="tool-btn" data-tool="arc" title="Arc (A) — 3 clicks: start, end, point on arc">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 18A10 10 0 0 1 20 8"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="dimension" title="Dimension (D) — click a line/circle, or two points">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12h18M3 12l4-2M3 12l4 2M21 12l-4-2M21 12l-4 2"/>
+            </svg>
+          </button>
         </div>
       </div>
       <div class="toolbar-right">
@@ -141,6 +151,34 @@
         </div>
 
         <div class="panel-section">
+          <h3>Modify</h3>
+          <div class="property-row">
+            <label>Rotate</label>
+            <input type="number" id="rotate-angle" value="90" step="15">
+            <span class="range-value">°</span>
+            <button class="panel-btn" id="rotate-btn">Apply</button>
+          </div>
+          <div class="property-row">
+            <label>Scale</label>
+            <input type="number" id="scale-factor" value="2" step="0.5" min="0.1">
+            <button class="panel-btn" id="scale-btn">Apply</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>Constraints</h3>
+          <div class="button-grid">
+            <button class="panel-btn" id="con-horizontal">Horizontal</button>
+            <button class="panel-btn" id="con-vertical">Vertical</button>
+            <button class="panel-btn" id="con-coincident">Coincident</button>
+            <button class="panel-btn" id="con-parallel">Parallel</button>
+            <button class="panel-btn" id="con-perpendicular">Perpendicular</button>
+            <button class="panel-btn" id="con-fixed">Fixed</button>
+          </div>
+          <div id="constraint-list" class="constraint-list"></div>
+        </div>
+
+        <div class="panel-section">
           <h3>Layers</h3>
           <div class="layer-item active">
             <span class="layer-dot"></span>
@@ -178,16 +216,22 @@
   <script src="js/core/view.js"></script>
   <script src="js/components/geometry.js"></script>
   <script src="js/components/style.js"></script>
+  <script src="js/components/dimension.js"></script>
   <script src="js/services/units.js"></script>
   <script src="js/services/selection.js"></script>
   <script src="js/services/editing.js"></script>
   <script src="js/systems/history.js"></script>
   <script src="js/systems/render.js"></script>
+  <script src="js/systems/constraints.js"></script>
   <script src="js/services/persistence.js"></script>
   <script src="js/tools/registry.js"></script>
+  <script src="js/tools/picking.js"></script>
   <script src="js/tools/basic-tools.js"></script>
   <script src="js/tools/draw-tools.js"></script>
+  <script src="js/tools/arc-tool.js"></script>
   <script src="js/tools/polyline.js"></script>
+  <script src="js/tools/dimension-tool.js"></script>
+  <script src="js/tools/constraint-tool.js"></script>
   <script src="js/ui/panels.js"></script>
   <script src="js/ui/statusbar.js"></script>
   <script src="js/app.js"></script>

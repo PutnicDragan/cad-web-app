@@ -10,7 +10,7 @@
   }
 
   function updateCount() {
-    const n = CAD.App.world.query('geometry').length;
+    const n = CAD.App.world.query().length;
     document.getElementById('status-count').textContent = `${n} element${n !== 1 ? 's' : ''}`;
   }
 

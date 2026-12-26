@@ -19,6 +19,11 @@
       const padded = tol + (style ? style.strokeWidth / 2 : 0);
       if (CAD.Geo.hitTest(geometry, x, y, padded, style && !!style.fillColor)) return ids[i];
     }
+    const dimIds = CAD.App.world.query('dimension');
+    for (let i = dimIds.length - 1; i >= 0; i--) {
+      const dim = CAD.App.world.getComponent(dimIds[i], 'dimension');
+      if (CAD.Dimensions.hitTest(dim, x, y, tol)) return dimIds[i];
+    }
     return null;
   }
 

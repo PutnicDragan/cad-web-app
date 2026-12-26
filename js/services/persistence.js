@@ -68,7 +68,7 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          applyProject(JSON.parse(reader.result));
+          applyProject(JSON.parse(/** @type {string} */ (reader.result)));
           CAD.StatusBar.flash('Project imported');
         } catch (err) {
           CAD.StatusBar.flash('Import failed');

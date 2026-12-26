@@ -74,6 +74,68 @@
     ctx.restore();
   }
 
+  function drawArrow(ctx, tip, from) {
+    const ang = Math.atan2(tip.y - from.y, tip.x - from.x);
+    const size = 8;
+    ctx.beginPath();
+    ctx.moveTo(tip.x, tip.y);
+    ctx.lineTo(tip.x - size * Math.cos(ang - 0.4), tip.y - size * Math.sin(ang - 0.4));
+    ctx.lineTo(tip.x - size * Math.cos(ang + 0.4), tip.y - size * Math.sin(ang + 0.4));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawDimensions(ctx) {
+    const view = CAD.View;
+    for (const id of CAD.App.world.query('dimension')) {
+      const dim = CAD.App.world.getComponent(id, 'dimension');
+      const info = CAD.Dimensions.drawInfo(dim);
+      if (!info) continue;
+      const selected = CAD.Selection.id === id;
+      const color = selected ? '#3b82f6' : CAD.Dimensions.color;
+      const a = view.worldToScreen(info.a.x, info.a.y);
+      const b = view.worldToScreen(info.b.x, info.b.y);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1;
+      if (selected) {
+        ctx.shadowColor = '#3b82f6';
+        ctx.shadowBlur = 6;
+      }
+
+      if (info.type === 'linear') {
+        const ea = view.worldToScreen(info.extA.from.x, info.extA.from.y);
+        const eb = view.worldToScreen(info.extB.from.x, info.extB.from.y);
+        ctx.beginPath();
+        ctx.moveTo(ea.x, ea.y);
+        ctx.lineTo(a.x, a.y);
+        ctx.moveTo(eb.x, eb.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      drawArrow(ctx, a, b);
+      drawArrow(ctx, b, a);
+
+      const s = view.worldToScreen(info.textPos.x, info.textPos.y);
+      ctx.font = '12px Inter, sans-serif';
+      const w = ctx.measureText(info.text).width + 8;
+      ctx.fillStyle = 'rgba(13, 17, 23, 0.85)';
+      ctx.fillRect(s.x - w / 2, s.y - 10, w, 16);
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.fillText(info.text, s.x, s.y + 2);
+      ctx.textAlign = 'start';
+      ctx.restore();
+    }
+  }
+
   CAD.Render = {
     init() {
       const world = CAD.App.world;
@@ -99,6 +161,8 @@
       for (const id of CAD.App.world.query('geometry', 'style')) {
         drawEntity(ctx, id);
       }
+
+      drawDimensions(ctx);
 
       for (const overlay of view.overlays) overlay(ctx);
     },

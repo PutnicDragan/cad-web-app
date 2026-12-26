@@ -1,6 +1,12 @@
 (function (CAD) {
   'use strict';
 
+  /**
+   * Entity Component System world. Entities are plain objects holding a map of
+   * named components (geometry, style, dimension, constraint, ...). All component
+   * data must be JSON-serializable so the world can be snapshotted for history
+   * and persistence.
+   */
   class World {
     constructor() {
       this._entities = new Map();

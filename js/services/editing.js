@@ -19,8 +19,10 @@
       if (!clipboard) return;
       CAD.History.run('paste', () => {
         const components = JSON.parse(JSON.stringify(clipboard));
-        const orig = JSON.parse(JSON.stringify(components.geometry));
-        CAD.Geo.move(components.geometry, orig, CAD.Units.gridStep(), CAD.Units.gridStep());
+        if (components.geometry) {
+          const orig = JSON.parse(JSON.stringify(components.geometry));
+          CAD.Geo.move(components.geometry, orig, CAD.Units.gridStep(), CAD.Units.gridStep());
+        }
         const id = CAD.App.world.create(components);
         CAD.Selection.select(id);
       });
