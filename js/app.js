@@ -1,5 +1,5 @@
 // ── State ──
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '1.0.0';
 
 const state = {
   tool: 'select',
@@ -8,6 +8,7 @@ const state = {
   camera: { x: 0, y: 0, zoom: 1 },
   drawing: null,
   drawingBefore: null,
+  polyline: null,
   draft: {
     strokeColor: '#e8e8e8',
     fillColor: null,
@@ -141,6 +142,8 @@ function render(showGrid = true) {
     drawElement(state.drawing, false, true);
     drawDimensionLabel();
   }
+
+  if (state.polyline) drawPolylineDraft();
 }
 
 function drawGrid() {
@@ -214,9 +217,17 @@ function drawElement(el, selected = false, isDraft = false) {
       ctx.arc(c.x, c.y, el.radius * state.camera.zoom, 0, Math.PI * 2);
       break;
     }
+    case 'polyline': {
+      el.points.forEach((pt, i) => {
+        const s = worldToScreen(pt.x, pt.y);
+        if (i === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+      });
+      break;
+    }
   }
 
-  if (el.fillColor && el.type !== 'line') ctx.fill();
+  if (el.fillColor && el.type !== 'line' && el.type !== 'polyline') ctx.fill();
   ctx.stroke();
 
   if (selected) {
@@ -250,6 +261,8 @@ function getHandlePoints(el) {
       ];
     case 'circle':
       return [{ x: el.cx + el.radius, y: el.cy }];
+    case 'polyline':
+      return el.points;
     default:
       return [];
   }
@@ -274,6 +287,57 @@ function drawDimensionLabel() {
   ctx.strokeRect(x, y - 14, w, 20);
   ctx.fillStyle = '#f3f4f6';
   ctx.fillText(text, x + 6, y);
+}
+
+function drawPolylineDraft() {
+  const pl = state.polyline;
+  if (!pl.points.length) return;
+
+  ctx.save();
+  ctx.strokeStyle = state.draft.strokeColor;
+  ctx.lineWidth = state.draft.strokeWidth * state.camera.zoom;
+  ctx.globalAlpha = 0.6;
+  ctx.beginPath();
+  const first = worldToScreen(pl.points[0].x, pl.points[0].y);
+  ctx.moveTo(first.x, first.y);
+  for (let i = 1; i < pl.points.length; i++) {
+    const p = worldToScreen(pl.points[i].x, pl.points[i].y);
+    ctx.lineTo(p.x, p.y);
+  }
+  const m = worldToScreen(snap(state.mouse.worldX), snap(state.mouse.worldY));
+  ctx.lineTo(m.x, m.y);
+  ctx.stroke();
+
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#3b82f6';
+  for (const pt of pl.points) {
+    const s = worldToScreen(pt.x, pt.y);
+    ctx.beginPath();
+    ctx.rect(s.x - 3, s.y - 3, 6, 6);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function finishPolyline() {
+  const pl = state.polyline;
+  if (!pl) return;
+  if (pl.points.length < 2) {
+    pl.points = [];
+    render();
+    return;
+  }
+  pushUndo();
+  state.elements.push({
+    id: nextId++,
+    type: 'polyline',
+    points: pl.points.map((p) => ({ ...p })),
+    strokeColor: state.draft.strokeColor,
+    fillColor: null,
+    strokeWidth: state.draft.strokeWidth,
+  });
+  pl.points = [];
+  afterStructureChange();
 }
 
 // ── Hit testing ──
@@ -304,6 +368,14 @@ function isPointNearElement(el, px, py, tol) {
       const d = Math.hypot(px - el.cx, py - el.cy);
       if (el.fillColor) return d <= el.radius + tol;
       return Math.abs(d - el.radius) <= tol + el.strokeWidth / 2;
+    }
+    case 'polyline': {
+      for (let i = 0; i < el.points.length - 1; i++) {
+        const a = el.points[i];
+        const b = el.points[i + 1];
+        if (distToSegment(px, py, a.x, a.y, b.x, b.y) <= tol + el.strokeWidth / 2) return true;
+      }
+      return false;
     }
     default:
       return false;
@@ -347,11 +419,26 @@ canvas.addEventListener('mousedown', (e) => {
     return;
   }
 
+  if (state.tool === 'polyline') {
+    const x = snap(world.x);
+    const y = snap(world.y);
+    const pts = state.polyline.points;
+    const last = pts[pts.length - 1];
+    if (!last || last.x !== x || last.y !== y) pts.push({ x, y });
+    hideHint();
+    render();
+    return;
+  }
+
   const x = snap(world.x);
   const y = snap(world.y);
   state.drawingBefore = snapshot();
   state.drawing = createDraftElement(state.tool, x, y);
   hideHint();
+});
+
+canvas.addEventListener('dblclick', () => {
+  if (state.tool === 'polyline') finishPolyline();
 });
 
 canvas.addEventListener('mousemove', (e) => {
@@ -378,6 +465,11 @@ canvas.addEventListener('mousemove', (e) => {
       moveElement(el, dragStart.orig, dx, dy);
       render();
     }
+    return;
+  }
+
+  if (state.polyline && state.tool === 'polyline') {
+    render();
     return;
   }
 
@@ -505,6 +597,9 @@ function moveElement(el, orig, dx, dy) {
       el.cx = orig.cx + dx;
       el.cy = orig.cy + dy;
       break;
+    case 'polyline':
+      el.points = orig.points.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+      break;
   }
 }
 
@@ -524,6 +619,8 @@ toolButtons.forEach((btn) => {
 
 function setTool(tool) {
   state.tool = tool;
+  if (tool !== 'polyline' && state.polyline) state.polyline = null;
+  if (tool === 'polyline' && !state.polyline) state.polyline = { points: [] };
   toolButtons.forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
   canvas.style.cursor = tool === 'pan' ? 'grab' : tool === 'select' ? 'default' : 'crosshair';
   if (tool !== 'select') {
@@ -555,7 +652,7 @@ window.addEventListener('keydown', (e) => {
       duplicateSelected();
     } else if (key === 's') {
       e.preventDefault();
-      if (typeof saveLocal === 'function') saveLocal();
+      saveLocal();
     }
     return;
   }
@@ -565,6 +662,10 @@ window.addEventListener('keydown', (e) => {
   else if (key === 'l') setTool('line');
   else if (key === 'r') setTool('rect');
   else if (key === 'c') setTool('circle');
+  else if (key === 'p') setTool('polyline');
+  else if (key === 'enter') {
+    if (state.tool === 'polyline') finishPolyline();
+  }
   else if (key === 'delete' || key === 'backspace') deleteSelected();
   else if (key === 'arrowup') { e.preventDefault(); nudgeSelected(0, e.shiftKey ? -1 : -10); }
   else if (key === 'arrowdown') { e.preventDefault(); nudgeSelected(0, e.shiftKey ? 1 : 10); }
@@ -573,6 +674,7 @@ window.addEventListener('keydown', (e) => {
   else if (key === 'escape') {
     state.selectedId = null;
     state.drawing = null;
+    if (state.polyline) state.polyline.points = [];
     updateSelectionPanel();
     render();
   }
@@ -683,6 +785,16 @@ function getElementBounds(el) {
       return { minX: el.x, minY: el.y, maxX: el.x + el.width, maxY: el.y + el.height };
     case 'circle':
       return { minX: el.cx - el.radius, minY: el.cy - el.radius, maxX: el.cx + el.radius, maxY: el.cy + el.radius };
+    case 'polyline': {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of el.points) {
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
+      }
+      return { minX, minY, maxX, maxY };
+    }
     default:
       return { minX: 0, minY: 0, maxX: 0, maxY: 0 };
   }
@@ -714,7 +826,7 @@ function updateSelectionPanel() {
     selectionInfo.innerHTML = '<p class="muted">Nothing selected</p>';
     return;
   }
-  const labels = { line: 'Line', rect: 'Rectangle', circle: 'Circle' };
+  const labels = { line: 'Line', rect: 'Rectangle', circle: 'Circle', polyline: 'Polyline' };
   let details = '';
   if (el.type === 'line') {
     const len = Math.hypot(el.x2 - el.x1, el.y2 - el.y1);
@@ -723,6 +835,8 @@ function updateSelectionPanel() {
     details = `${el.width} × ${el.height}`;
   } else if (el.type === 'circle') {
     details = `R: ${el.radius.toFixed(1)}`;
+  } else if (el.type === 'polyline') {
+    details = `${el.points.length} points`;
   }
   selectionInfo.innerHTML = `
     <div class="sel-item"><span>Type</span><strong>${labels[el.type]}</strong></div>
