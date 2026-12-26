@@ -1,5 +1,5 @@
 // ── State ──
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 
 const state = {
   tool: 'select',
@@ -127,11 +127,11 @@ function snap(v) {
 }
 
 // ── Rendering ──
-function render() {
+function render(showGrid = true) {
   ctx.fillStyle = '#0d1117';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  drawGrid();
+  if (showGrid) drawGrid();
 
   for (const el of state.elements) {
     drawElement(el, el.id === state.selectedId);
@@ -512,6 +512,7 @@ function afterStructureChange() {
   updateSelectionPanel();
   updateElementCount();
   updateHistoryButtons();
+  saveLocal(true);
   render();
 }
 
@@ -748,6 +749,87 @@ function hideHint() {
   canvasHint.classList.add('hidden');
 }
 
+// ── Project I/O ──
+const STORAGE_KEY = 'cad-studio-project';
+let statusFlashTimer = null;
+
+function flashStatus(text) {
+  const el = document.getElementById('status-flash');
+  el.textContent = text;
+  clearTimeout(statusFlashTimer);
+  statusFlashTimer = setTimeout(() => { el.textContent = ''; }, 2500);
+}
+
+function saveLocal(quiet = false) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: APP_VERSION, elements: state.elements, nextId }));
+    if (!quiet) flashStatus('Saved locally');
+  } catch (err) {
+    if (!quiet) flashStatus('Save failed');
+  }
+}
+
+function loadLocal(silent = false) {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.elements)) return false;
+    if (!silent) pushUndo();
+    state.elements = data.elements;
+    nextId = data.nextId || state.elements.reduce((m, e) => Math.max(m, e.id), 0) + 1;
+    state.selectedId = null;
+    afterStructureChange();
+    if (!silent) flashStatus('Project loaded');
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+function downloadFile(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportJSON() {
+  const data = JSON.stringify({ app: 'cad-studio', version: APP_VERSION, elements: state.elements, nextId }, null, 2);
+  downloadFile(new Blob([data], { type: 'application/json' }), 'cad-project.json');
+  flashStatus('JSON exported');
+}
+
+function importJSON(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || !Array.isArray(data.elements)) throw new Error('Invalid project file');
+      pushUndo();
+      state.elements = data.elements;
+      nextId = data.nextId || state.elements.reduce((m, e) => Math.max(m, e.id), 0) + 1;
+      state.selectedId = null;
+      afterStructureChange();
+      flashStatus('Project imported');
+    } catch (err) {
+      flashStatus('Import failed');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportPNG() {
+  render(false);
+  canvas.toBlob((blob) => {
+    downloadFile(blob, 'cad-studio.png');
+    render(true);
+    flashStatus('PNG exported');
+  }, 'image/png');
+}
+
 // ── Init ──
 resizeCanvas();
 setTool('select');
@@ -755,3 +837,18 @@ updateZoomLabel();
 updateElementCount();
 updateHistoryButtons();
 document.getElementById('status-version').textContent = `v${APP_VERSION}`;
+loadLocal(true);
+
+document.getElementById('save-btn').addEventListener('click', () => saveLocal());
+document.getElementById('load-btn').addEventListener('click', () => {
+  if (!loadLocal()) flashStatus('No saved project');
+});
+document.getElementById('export-json-btn').addEventListener('click', exportJSON);
+document.getElementById('export-png-btn').addEventListener('click', exportPNG);
+document.getElementById('import-json-btn').addEventListener('click', () => {
+  document.getElementById('import-file').click();
+});
+document.getElementById('import-file').addEventListener('change', (e) => {
+  if (e.target.files[0]) importJSON(e.target.files[0]);
+  e.target.value = '';
+});
