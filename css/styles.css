@@ -387,3 +387,20 @@ input[type="range"] {
 .panel-btn.wide {
   grid-column: 1 / -1;
 }
+
+.panel-select {
+  flex: 1;
+  padding: 6px 8px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.panel-select:hover,
+.panel-select:focus {
+  border-color: var(--accent);
+  outline: none;
+}

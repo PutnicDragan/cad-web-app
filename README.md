@@ -1,9 +1,14 @@
 # CAD Studio
 
 A modern 2D CAD web application built with vanilla HTML5 Canvas, JavaScript, and CSS.
-Current version: **v1.0.0**.
+Current version: **v1.1.0**.
 
 ## Features
+
+- **Units**: Unitless, Metric (mm/cm/m), and Imperial (in/ft) systems with a settings panel
+  - Geometry is stored in millimeters internally; switching units never rescales drawings
+  - Grid snapping and all readouts (status bar, live dimensions, selection info) follow the active units
+  - Unit preference persists across sessions and is included in project save/export files
 
 - **Drawing tools**: Line, Rectangle, Circle, Polyline
 - **Select & move**: Click to select, drag to move elements
@@ -46,6 +51,7 @@ Current version: **v1.0.0**.
 
 ## Changelog
 
+- **v1.1.0** — Unit systems: Unitless, Metric (mm/cm/m), Imperial (in/ft), with unit-aware grid snapping and readouts
 - **v1.0.0** — Polyline tool: click to place points, Enter or double-click to finish
 - **v0.3.0** — Project I/O: localStorage autosave, Save/Load, JSON import/export, PNG export
 - **v0.2.0** — Editing suite: undo/redo, copy/paste/duplicate, nudge, live dimensions

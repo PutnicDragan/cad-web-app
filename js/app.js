@@ -1,5 +1,5 @@
 // ── State ──
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 
 const state = {
   tool: 'select',
@@ -9,6 +9,7 @@ const state = {
   drawing: null,
   drawingBefore: null,
   polyline: null,
+  units: { system: 'unitless', unit: 'unit' },
   draft: {
     strokeColor: '#e8e8e8',
     fillColor: null,
@@ -18,6 +19,71 @@ const state = {
 };
 
 let nextId = 1;
+
+// ── Units ──
+// Geometry is stored internally in millimeters. Unit settings only affect
+// display formatting and grid snapping — switching units never rescales geometry.
+const UNIT_SYSTEMS = {
+  unitless: {
+    defaultUnit: 'unit',
+    gridStep: 10,
+    units: { unit: { label: '', factor: 1, decimals: 0 } },
+  },
+  metric: {
+    defaultUnit: 'mm',
+    gridStep: 10,
+    units: {
+      mm: { label: 'mm', factor: 1, decimals: 1 },
+      cm: { label: 'cm', factor: 10, decimals: 2 },
+      m: { label: 'm', factor: 1000, decimals: 3 },
+    },
+  },
+  imperial: {
+    defaultUnit: 'in',
+    gridStep: 25.4,
+    units: {
+      in: { label: 'in', factor: 25.4, decimals: 2 },
+      ft: { label: 'ft', factor: 304.8, decimals: 3 },
+    },
+  },
+};
+
+const PREFS_KEY = 'cad-studio-preferences';
+
+function currentGridStep() {
+  return UNIT_SYSTEMS[state.units.system].gridStep;
+}
+
+function formatLength(mm) {
+  const sys = UNIT_SYSTEMS[state.units.system];
+  const u = sys.units[state.units.unit] || sys.units[sys.defaultUnit];
+  const value = parseFloat((mm / u.factor).toFixed(u.decimals));
+  return u.label ? `${value} ${u.label}` : `${value}`;
+}
+
+function savePreferences() {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ units: state.units }));
+  } catch (err) { /* storage unavailable */ }
+}
+
+function loadPreferences() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return;
+    const prefs = JSON.parse(raw);
+    if (prefs.units && UNIT_SYSTEMS[prefs.units.system]) {
+      state.units = { system: prefs.units.system, unit: prefs.units.unit };
+    }
+  } catch (err) { /* ignore corrupt prefs */ }
+}
+
+function applyUnits(units) {
+  if (units && UNIT_SYSTEMS[units.system]) {
+    state.units = { system: units.system, unit: units.unit };
+    syncUnitsUI();
+  }
+}
 
 // ── History ──
 const history = { undo: [], redo: [] };
@@ -70,7 +136,7 @@ function copySelected() {
 function pasteClipboard() {
   if (!clipboard) return;
   const copy = JSON.parse(JSON.stringify(clipboard));
-  moveElement(copy, { ...copy }, 10, 10);
+  moveElement(copy, { ...copy }, currentGridStep(), currentGridStep());
   copy.id = nextId++;
   pushUndo();
   state.elements.push(copy);
@@ -123,8 +189,8 @@ function worldToScreen(wx, wy) {
 }
 
 function snap(v) {
-  const grid = 10;
-  return Math.round(v / grid) * grid;
+  const step = currentGridStep();
+  return Math.round(v / step) * step;
 }
 
 // ── Rendering ──
@@ -147,7 +213,8 @@ function render(showGrid = true) {
 }
 
 function drawGrid() {
-  const gridSize = 10 * state.camera.zoom;
+  const step = currentGridStep();
+  const gridSize = step * state.camera.zoom;
   if (gridSize < 4) return;
 
   const offsetX = ((-state.camera.x * state.camera.zoom + canvas.width / 2) % gridSize + gridSize) % gridSize;
@@ -166,7 +233,7 @@ function drawGrid() {
   }
   ctx.stroke();
 
-  const majorSize = 100 * state.camera.zoom;
+  const majorSize = step * 10 * state.camera.zoom;
   if (majorSize >= 20) {
     const majorOffsetX = ((-state.camera.x * state.camera.zoom + canvas.width / 2) % majorSize + majorSize) % majorSize;
     const majorOffsetY = ((-state.camera.y * state.camera.zoom + canvas.height / 2) % majorSize + majorSize) % majorSize;
@@ -271,9 +338,9 @@ function getHandlePoints(el) {
 function drawDimensionLabel() {
   const el = state.drawing;
   let text = '';
-  if (el.type === 'line') text = Math.hypot(el.x2 - el.x1, el.y2 - el.y1).toFixed(1);
-  else if (el.type === 'rect') text = `${el.width} × ${el.height}`;
-  else if (el.type === 'circle') text = `R ${el.radius.toFixed(1)}`;
+  if (el.type === 'line') text = formatLength(Math.hypot(el.x2 - el.x1, el.y2 - el.y1));
+  else if (el.type === 'rect') text = `${formatLength(el.width)} × ${formatLength(el.height)}`;
+  else if (el.type === 'circle') text = `R ${formatLength(el.radius)}`;
   if (!text) return;
 
   const x = state.mouse.x + 16;
@@ -632,7 +699,7 @@ function setTool(tool) {
 
 // Keyboard shortcuts
 window.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   const key = e.key.toLowerCase();
 
   if (e.ctrlKey || e.metaKey) {
@@ -667,10 +734,10 @@ window.addEventListener('keydown', (e) => {
     if (state.tool === 'polyline') finishPolyline();
   }
   else if (key === 'delete' || key === 'backspace') deleteSelected();
-  else if (key === 'arrowup') { e.preventDefault(); nudgeSelected(0, e.shiftKey ? -1 : -10); }
-  else if (key === 'arrowdown') { e.preventDefault(); nudgeSelected(0, e.shiftKey ? 1 : 10); }
-  else if (key === 'arrowleft') { e.preventDefault(); nudgeSelected(e.shiftKey ? -1 : -10, 0); }
-  else if (key === 'arrowright') { e.preventDefault(); nudgeSelected(e.shiftKey ? 1 : 10, 0); }
+  else if (key === 'arrowup') { e.preventDefault(); nudgeSelected(0, e.shiftKey ? -currentGridStep() : -1); }
+  else if (key === 'arrowdown') { e.preventDefault(); nudgeSelected(0, e.shiftKey ? 1 : currentGridStep()); }
+  else if (key === 'arrowleft') { e.preventDefault(); nudgeSelected(e.shiftKey ? -1 : -currentGridStep(), 0); }
+  else if (key === 'arrowright') { e.preventDefault(); nudgeSelected(e.shiftKey ? 1 : currentGridStep(), 0); }
   else if (key === 'escape') {
     state.selectedId = null;
     state.drawing = null;
@@ -738,6 +805,42 @@ function applyToSelected(prop, value) {
     updateSelectionPanel();
   }
 }
+
+// Units panel
+const unitSystemSelect = document.getElementById('unit-system');
+const unitValueSelect = document.getElementById('unit-value');
+
+function populateUnitSelect() {
+  const sys = UNIT_SYSTEMS[state.units.system];
+  unitValueSelect.innerHTML = Object.entries(sys.units)
+    .map(([key, u]) => `<option value="${key}">${u.label || 'units'}</option>`)
+    .join('');
+  unitValueSelect.value = state.units.unit;
+}
+
+function syncUnitsUI() {
+  unitSystemSelect.value = state.units.system;
+  populateUnitSelect();
+}
+
+function onUnitsChanged() {
+  savePreferences();
+  populateUnitSelect();
+  updateStatusBar();
+  updateSelectionPanel();
+  render();
+}
+
+unitSystemSelect.addEventListener('change', () => {
+  state.units.system = unitSystemSelect.value;
+  state.units.unit = UNIT_SYSTEMS[state.units.system].defaultUnit;
+  onUnitsChanged();
+});
+
+unitValueSelect.addEventListener('change', () => {
+  state.units.unit = unitValueSelect.value;
+  onUnitsChanged();
+});
 
 // Zoom controls
 document.getElementById('zoom-in').addEventListener('click', () => zoomBy(1.2));
@@ -829,12 +932,11 @@ function updateSelectionPanel() {
   const labels = { line: 'Line', rect: 'Rectangle', circle: 'Circle', polyline: 'Polyline' };
   let details = '';
   if (el.type === 'line') {
-    const len = Math.hypot(el.x2 - el.x1, el.y2 - el.y1);
-    details = `Length: ${len.toFixed(1)}`;
+    details = `Length: ${formatLength(Math.hypot(el.x2 - el.x1, el.y2 - el.y1))}`;
   } else if (el.type === 'rect') {
-    details = `${el.width} × ${el.height}`;
+    details = `${formatLength(el.width)} × ${formatLength(el.height)}`;
   } else if (el.type === 'circle') {
-    details = `R: ${el.radius.toFixed(1)}`;
+    details = `R: ${formatLength(el.radius)}`;
   } else if (el.type === 'polyline') {
     details = `${el.points.length} points`;
   }
@@ -851,7 +953,7 @@ const statusCount = document.getElementById('status-count');
 const canvasHint = document.getElementById('canvas-hint');
 
 function updateStatusBar() {
-  statusCoords.textContent = `X: ${state.mouse.worldX.toFixed(0)}, Y: ${state.mouse.worldY.toFixed(0)}`;
+  statusCoords.textContent = `X: ${formatLength(state.mouse.worldX)}, Y: ${formatLength(state.mouse.worldY)}`;
 }
 
 function updateElementCount() {
@@ -876,7 +978,7 @@ function flashStatus(text) {
 
 function saveLocal(quiet = false) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: APP_VERSION, elements: state.elements, nextId }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: APP_VERSION, units: state.units, elements: state.elements, nextId }));
     if (!quiet) flashStatus('Saved locally');
   } catch (err) {
     if (!quiet) flashStatus('Save failed');
@@ -893,6 +995,7 @@ function loadLocal(silent = false) {
     state.elements = data.elements;
     nextId = data.nextId || state.elements.reduce((m, e) => Math.max(m, e.id), 0) + 1;
     state.selectedId = null;
+    applyUnits(data.units);
     afterStructureChange();
     if (!silent) flashStatus('Project loaded');
     return true;
@@ -911,7 +1014,7 @@ function downloadFile(blob, name) {
 }
 
 function exportJSON() {
-  const data = JSON.stringify({ app: 'cad-studio', version: APP_VERSION, elements: state.elements, nextId }, null, 2);
+  const data = JSON.stringify({ app: 'cad-studio', version: APP_VERSION, units: state.units, elements: state.elements, nextId }, null, 2);
   downloadFile(new Blob([data], { type: 'application/json' }), 'cad-project.json');
   flashStatus('JSON exported');
 }
@@ -926,6 +1029,7 @@ function importJSON(file) {
       state.elements = data.elements;
       nextId = data.nextId || state.elements.reduce((m, e) => Math.max(m, e.id), 0) + 1;
       state.selectedId = null;
+      applyUnits(data.units);
       afterStructureChange();
       flashStatus('Project imported');
     } catch (err) {
@@ -945,8 +1049,10 @@ function exportPNG() {
 }
 
 // ── Init ──
+loadPreferences();
 resizeCanvas();
 setTool('select');
+syncUnitsUI();
 updateZoomLabel();
 updateElementCount();
 updateHistoryButtons();
