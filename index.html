@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAD Studio — 2D Draft</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top toolbar -->
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <div class="logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 17L9 5L15 17M6 13H12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="18" cy="7" r="3" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>CAD Studio</span>
+        </div>
+        <div class="divider"></div>
+        <div class="tool-group" id="tool-group">
+          <button class="tool-btn active" data-tool="select" title="Select (V)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="pan" title="Pan (H)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+            </svg>
+          </button>
+          <div class="divider"></div>
+          <button class="tool-btn" data-tool="line" title="Line (L)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="5" y1="19" x2="19" y2="5"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="rect" title="Rectangle (R)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="1"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="circle" title="Circle (C)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <span class="zoom-label" id="zoom-label">100%</span>
+        <button class="icon-btn" id="zoom-out" title="Zoom out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="zoom-in" title="Zoom in">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="zoom-fit" title="Fit to screen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="main">
+      <!-- Canvas area -->
+      <div class="canvas-container" id="canvas-container">
+        <canvas id="canvas"></canvas>
+        <div class="canvas-hint" id="canvas-hint">Select a tool and start drawing</div>
+      </div>
+
+      <!-- Properties panel -->
+      <aside class="properties-panel">
+        <div class="panel-section">
+          <h3>Properties</h3>
+          <div class="property-row">
+            <label>Stroke</label>
+            <div class="color-input">
+              <input type="color" id="stroke-color" value="#e8e8e8">
+            </div>
+          </div>
+          <div class="property-row">
+            <label>Fill</label>
+            <div class="color-input">
+              <input type="color" id="fill-color" value="transparent">
+              <button class="clear-btn" id="clear-fill" title="No fill">✕</button>
+            </div>
+          </div>
+          <div class="property-row">
+            <label>Width</label>
+            <input type="range" id="stroke-width" min="1" max="8" value="2">
+            <span class="range-value" id="stroke-width-value">2px</span>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>Selection</h3>
+          <div id="selection-info" class="selection-info">
+            <p class="muted">Nothing selected</p>
+          </div>
+          <button class="danger-btn" id="delete-btn" disabled>Delete Selected</button>
+        </div>
+
+        <div class="panel-section">
+          <h3>Layers</h3>
+          <div class="layer-item active">
+            <span class="layer-dot"></span>
+            <span>Layer 1</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Status bar -->
+    <footer class="statusbar">
+      <span id="status-coords">X: 0, Y: 0</span>
+      <span id="status-count">0 elements</span>
+    </footer>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

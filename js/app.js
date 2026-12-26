@@ -1,0 +1,598 @@
+// ── State ──
+const state = {
+  tool: 'select',
+  elements: [],
+  selectedId: null,
+  camera: { x: 0, y: 0, zoom: 1 },
+  drawing: null, // in-progress shape
+  draft: {
+    strokeColor: '#e8e8e8',
+    fillColor: null,
+    strokeWidth: 2,
+  },
+  mouse: { x: 0, y: 0, worldX: 0, worldY: 0 },
+};
+
+let nextId = 1;
+
+// ── Canvas setup ──
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const container = document.getElementById('canvas-container');
+
+function resizeCanvas() {
+  const rect = container.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  render();
+}
+window.addEventListener('resize', resizeCanvas);
+
+// ── Coordinate transforms ──
+function screenToWorld(sx, sy) {
+  return {
+    x: (sx - canvas.width / 2) / state.camera.zoom - state.camera.x,
+    y: (sy - canvas.height / 2) / state.camera.zoom - state.camera.y,
+  };
+}
+
+function worldToScreen(wx, wy) {
+  return {
+    x: (wx + state.camera.x) * state.camera.zoom + canvas.width / 2,
+    y: (wy + state.camera.y) * state.camera.zoom + canvas.height / 2,
+  };
+}
+
+function snap(v) {
+  const grid = 10;
+  return Math.round(v / grid) * grid;
+}
+
+// ── Rendering ──
+function render() {
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  drawGrid();
+
+  for (const el of state.elements) {
+    drawElement(el, el.id === state.selectedId);
+  }
+
+  if (state.drawing) {
+    drawElement(state.drawing, false, true);
+  }
+}
+
+function drawGrid() {
+  const gridSize = 10 * state.camera.zoom;
+  if (gridSize < 4) return;
+
+  const offsetX = ((-state.camera.x * state.camera.zoom + canvas.width / 2) % gridSize + gridSize) % gridSize;
+  const offsetY = ((-state.camera.y * state.camera.zoom + canvas.height / 2) % gridSize + gridSize) % gridSize;
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = offsetX; x < canvas.width; x += gridSize) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+  }
+  for (let y = offsetY; y < canvas.height; y += gridSize) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+  }
+  ctx.stroke();
+
+  // Major grid lines every 100 units
+  const majorSize = 100 * state.camera.zoom;
+  if (majorSize >= 20) {
+    const majorOffsetX = ((-state.camera.x * state.camera.zoom + canvas.width / 2) % majorSize + majorSize) % majorSize;
+    const majorOffsetY = ((-state.camera.y * state.camera.zoom + canvas.height / 2) % majorSize + majorSize) % majorSize;
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath();
+    for (let x = majorOffsetX; x < canvas.width; x += majorSize) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+    }
+    for (let y = majorOffsetY; y < canvas.height; y += majorSize) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+    }
+    ctx.stroke();
+  }
+}
+
+function drawElement(el, selected = false, isDraft = false) {
+  ctx.save();
+  ctx.strokeStyle = el.strokeColor;
+  ctx.fillStyle = el.fillColor || 'transparent';
+  ctx.lineWidth = el.strokeWidth * state.camera.zoom;
+  ctx.globalAlpha = isDraft ? 0.6 : 1;
+
+  if (selected) {
+    ctx.shadowColor = '#3b82f6';
+    ctx.shadowBlur = 8;
+  }
+
+  ctx.beginPath();
+  switch (el.type) {
+    case 'line': {
+      const a = worldToScreen(el.x1, el.y1);
+      const b = worldToScreen(el.x2, el.y2);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      break;
+    }
+    case 'rect': {
+      const p = worldToScreen(el.x, el.y);
+      const w = el.width * state.camera.zoom;
+      const h = el.height * state.camera.zoom;
+      ctx.rect(p.x, p.y, w, h);
+      break;
+    }
+    case 'circle': {
+      const c = worldToScreen(el.cx, el.cy);
+      ctx.arc(c.x, c.y, el.radius * state.camera.zoom, 0, Math.PI * 2);
+      break;
+    }
+  }
+
+  if (el.fillColor && el.type !== 'line') ctx.fill();
+  ctx.stroke();
+
+  if (selected) {
+    drawSelectionHandles(el);
+  }
+  ctx.restore();
+}
+
+function drawSelectionHandles(el) {
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#3b82f6';
+  const points = getHandlePoints(el);
+  for (const p of points) {
+    const s = worldToScreen(p.x, p.y);
+    ctx.beginPath();
+    ctx.rect(s.x - 4, s.y - 4, 8, 8);
+    ctx.fill();
+  }
+}
+
+function getHandlePoints(el) {
+  switch (el.type) {
+    case 'line':
+      return [{ x: el.x1, y: el.y1 }, { x: el.x2, y: el.y2 }];
+    case 'rect':
+      return [
+        { x: el.x, y: el.y },
+        { x: el.x + el.width, y: el.y },
+        { x: el.x + el.width, y: el.y + el.height },
+        { x: el.x, y: el.y + el.height },
+      ];
+    case 'circle':
+      return [{ x: el.cx + el.radius, y: el.cy }];
+    default:
+      return [];
+  }
+}
+
+// ── Hit testing ──
+function hitTest(worldX, worldY) {
+  const tolerance = 5 / state.camera.zoom;
+  for (let i = state.elements.length - 1; i >= 0; i--) {
+    const el = state.elements[i];
+    if (isPointNearElement(el, worldX, worldY, tolerance)) {
+      return el;
+    }
+  }
+  return null;
+}
+
+function isPointNearElement(el, px, py, tol) {
+  switch (el.type) {
+    case 'line': {
+      const d = distToSegment(px, py, el.x1, el.y1, el.x2, el.y2);
+      return d <= tol + el.strokeWidth / 2;
+    }
+    case 'rect': {
+      const inOuter = px >= el.x - tol && px <= el.x + el.width + tol && py >= el.y - tol && py <= el.y + el.height + tol;
+      const inInner = px > el.x + tol && px < el.x + el.width - tol && py > el.y + tol && py < el.y + el.height - tol;
+      if (el.fillColor) return inOuter;
+      return inOuter && !inInner;
+    }
+    case 'circle': {
+      const d = Math.hypot(px - el.cx, py - el.cy);
+      if (el.fillColor) return d <= el.radius + tol;
+      return Math.abs(d - el.radius) <= tol + el.strokeWidth / 2;
+    }
+    default:
+      return false;
+  }
+}
+
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+// ── Mouse interaction ──
+let isPanning = false;
+let panStart = { x: 0, y: 0, camX: 0, camY: 0 };
+let dragStart = null;
+
+canvas.addEventListener('mousedown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const world = screenToWorld(sx, sy);
+
+  if (state.tool === 'pan' || e.button === 1 || (e.button === 0 && e.altKey)) {
+    isPanning = true;
+    panStart = { x: sx, y: sy, camX: state.camera.x, camY: state.camera.y };
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
+
+  if (state.tool === 'select') {
+    const hit = hitTest(world.x, world.y);
+    state.selectedId = hit ? hit.id : null;
+    dragStart = hit ? { id: hit.id, startWorld: world, orig: { ...hit } } : null;
+    updateSelectionPanel();
+    render();
+    return;
+  }
+
+  // Drawing tools
+  const x = snap(world.x);
+  const y = snap(world.y);
+  state.drawing = createDraftElement(state.tool, x, y);
+  hideHint();
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const world = screenToWorld(sx, sy);
+
+  state.mouse = { x: sx, y: sy, worldX: world.x, worldY: world.y };
+  updateStatusBar();
+
+  if (isPanning) {
+    state.camera.x = panStart.camX - (sx - panStart.x) / state.camera.zoom;
+    state.camera.y = panStart.camY - (sy - panStart.y) / state.camera.zoom;
+    render();
+    return;
+  }
+
+  if (dragStart) {
+    const el = state.elements.find((el) => el.id === dragStart.id);
+    if (el) {
+      const dx = world.x - dragStart.startWorld.x;
+      const dy = world.y - dragStart.startWorld.y;
+      moveElement(el, dragStart.orig, dx, dy);
+      render();
+    }
+    return;
+  }
+
+  if (state.drawing) {
+    updateDraftElement(state.drawing, snap(world.x), snap(world.y));
+    render();
+  }
+});
+
+canvas.addEventListener('mouseup', () => {
+  if (isPanning) {
+    isPanning = false;
+    canvas.style.cursor = state.tool === 'pan' ? 'grab' : 'crosshair';
+    return;
+  }
+
+  if (dragStart) {
+    dragStart = null;
+    return;
+  }
+
+  if (state.drawing) {
+    const el = state.drawing;
+    if (isValidElement(el)) {
+      el.id = nextId++;
+      state.elements.push(el);
+      updateElementCount();
+    }
+    state.drawing = null;
+    render();
+  }
+});
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+
+  const zoomDelta = e.deltaY > 0 ? 0.9 : 1.1;
+  const newZoom = Math.max(0.1, Math.min(5, state.camera.zoom * zoomDelta));
+
+  // Zoom toward mouse pointer
+  const worldBefore = screenToWorld(sx, sy);
+  state.camera.zoom = newZoom;
+  const worldAfter = screenToWorld(sx, sy);
+  state.camera.x += worldBefore.x - worldAfter.x;
+  state.camera.y += worldBefore.y - worldAfter.y;
+
+  updateZoomLabel();
+  render();
+}, { passive: false });
+
+// ── Element factories ──
+function createDraftElement(type, x, y) {
+  const base = {
+    type,
+    strokeColor: state.draft.strokeColor,
+    fillColor: state.draft.fillColor,
+    strokeWidth: state.draft.strokeWidth,
+  };
+  switch (type) {
+    case 'line':
+      return { ...base, x1: x, y1: y, x2: x, y2: y };
+    case 'rect':
+      return { ...base, x, y, width: 0, height: 0 };
+    case 'circle':
+      return { ...base, cx: x, cy: y, radius: 0 };
+    default:
+      return base;
+  }
+}
+
+function updateDraftElement(el, x, y) {
+  switch (el.type) {
+    case 'line':
+      el.x2 = x;
+      el.y2 = y;
+      break;
+    case 'rect': {
+      // Determine the actual top-left corner and dimensions
+      const startX = el.x;
+      const startY = el.y;
+      el.x = Math.min(startX, x);
+      el.y = Math.min(startY, y);
+      el.width = Math.abs(x - startX);
+      el.height = Math.abs(y - startY);
+      break;
+    }
+    case 'circle': {
+      // Keep center fixed, radius follows mouse
+      el.radius = Math.hypot(x - el.cx, y - el.cy);
+      break;
+    }
+  }
+}
+
+function isValidElement(el) {
+  switch (el.type) {
+    case 'line':
+      return Math.hypot(el.x2 - el.x1, el.y2 - el.y1) > 1;
+    case 'rect':
+      return el.width > 1 && el.height > 1;
+    case 'circle':
+      return el.radius > 1;
+    default:
+      return false;
+  }
+}
+
+function moveElement(el, orig, dx, dy) {
+  switch (el.type) {
+    case 'line':
+      el.x1 = orig.x1 + dx;
+      el.y1 = orig.y1 + dy;
+      el.x2 = orig.x2 + dx;
+      el.y2 = orig.y2 + dy;
+      break;
+    case 'rect':
+      el.x = orig.x + dx;
+      el.y = orig.y + dy;
+      break;
+    case 'circle':
+      el.cx = orig.cx + dx;
+      el.cy = orig.cy + dy;
+      break;
+  }
+}
+
+// ── UI wiring ──
+const toolButtons = document.querySelectorAll('.tool-btn[data-tool]');
+toolButtons.forEach((btn) => {
+  btn.addEventListener('click', () => setTool(btn.dataset.tool));
+});
+
+function setTool(tool) {
+  state.tool = tool;
+  toolButtons.forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
+  canvas.style.cursor = tool === 'pan' ? 'grab' : tool === 'select' ? 'default' : 'crosshair';
+  if (tool !== 'select') {
+    state.selectedId = null;
+    updateSelectionPanel();
+  }
+  render();
+}
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  const key = e.key.toLowerCase();
+  if (key === 'v') setTool('select');
+  else if (key === 'h') setTool('pan');
+  else if (key === 'l') setTool('line');
+  else if (key === 'r') setTool('rect');
+  else if (key === 'c') setTool('circle');
+  else if (key === 'delete' || key === 'backspace') deleteSelected();
+  else if (key === 'escape') {
+    state.selectedId = null;
+    state.drawing = null;
+    updateSelectionPanel();
+    render();
+  }
+});
+
+// Properties panel
+const strokeColorInput = document.getElementById('stroke-color');
+const fillColorInput = document.getElementById('fill-color');
+const strokeWidthInput = document.getElementById('stroke-width');
+const strokeWidthValue = document.getElementById('stroke-width-value');
+const clearFillBtn = document.getElementById('clear-fill');
+
+strokeColorInput.addEventListener('input', () => {
+  state.draft.strokeColor = strokeColorInput.value;
+  applyToSelected('strokeColor', strokeColorInput.value);
+});
+
+fillColorInput.addEventListener('input', () => {
+  state.draft.fillColor = fillColorInput.value === '#000000' ? null : fillColorInput.value;
+  applyToSelected('fillColor', state.draft.fillColor);
+});
+
+clearFillBtn.addEventListener('click', () => {
+  state.draft.fillColor = null;
+  fillColorInput.value = '#000000';
+  applyToSelected('fillColor', null);
+});
+
+strokeWidthInput.addEventListener('input', () => {
+  state.draft.strokeWidth = parseInt(strokeWidthInput.value);
+  strokeWidthValue.textContent = `${strokeWidthInput.value}px`;
+  applyToSelected('strokeWidth', state.draft.strokeWidth);
+});
+
+function applyToSelected(prop, value) {
+  const el = state.elements.find((e) => e.id === state.selectedId);
+  if (el) {
+    el[prop] = value;
+    render();
+  }
+}
+
+// Zoom controls
+document.getElementById('zoom-in').addEventListener('click', () => zoomBy(1.2));
+document.getElementById('zoom-out').addEventListener('click', () => zoomBy(1 / 1.2));
+document.getElementById('zoom-fit').addEventListener('click', zoomToFit);
+
+function zoomBy(factor) {
+  state.camera.zoom = Math.max(0.1, Math.min(5, state.camera.zoom * factor));
+  updateZoomLabel();
+  render();
+}
+
+function zoomToFit() {
+  if (state.elements.length === 0) {
+    state.camera = { x: 0, y: 0, zoom: 1 };
+  } else {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const el of state.elements) {
+      const pts = getElementBounds(el);
+      minX = Math.min(minX, pts.minX);
+      minY = Math.min(minY, pts.minY);
+      maxX = Math.max(maxX, pts.maxX);
+      maxY = Math.max(maxY, pts.maxY);
+    }
+    const padding = 50;
+    const availW = canvas.width - padding * 2;
+    const availH = canvas.height - padding * 2;
+    const zoomX = availW / Math.max(1, maxX - minX);
+    const zoomY = availH / Math.max(1, maxY - minY);
+    state.camera.zoom = Math.min(zoomX, zoomY, 2);
+    state.camera.x = -((minX + maxX) / 2);
+    state.camera.y = -((minY + maxY) / 2);
+  }
+  updateZoomLabel();
+  render();
+}
+
+function getElementBounds(el) {
+  switch (el.type) {
+    case 'line':
+      return { minX: Math.min(el.x1, el.x2), minY: Math.min(el.y1, el.y2), maxX: Math.max(el.x1, el.x2), maxY: Math.max(el.y1, el.y2) };
+    case 'rect':
+      return { minX: el.x, minY: el.y, maxX: el.x + el.width, maxY: el.y + el.height };
+    case 'circle':
+      return { minX: el.cx - el.radius, minY: el.cy - el.radius, maxX: el.cx + el.radius, maxY: el.cy + el.radius };
+    default:
+      return { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+  }
+}
+
+function updateZoomLabel() {
+  document.getElementById('zoom-label').textContent = `${Math.round(state.camera.zoom * 100)}%`;
+}
+
+// Selection panel
+const selectionInfo = document.getElementById('selection-info');
+const deleteBtn = document.getElementById('delete-btn');
+
+deleteBtn.addEventListener('click', deleteSelected);
+
+function deleteSelected() {
+  if (state.selectedId != null) {
+    state.elements = state.elements.filter((e) => e.id !== state.selectedId);
+    state.selectedId = null;
+    updateSelectionPanel();
+    updateElementCount();
+    render();
+  }
+}
+
+function updateSelectionPanel() {
+  const el = state.elements.find((e) => e.id === state.selectedId);
+  deleteBtn.disabled = !el;
+  if (!el) {
+    selectionInfo.innerHTML = '<p class="muted">Nothing selected</p>';
+    return;
+  }
+  const labels = { line: 'Line', rect: 'Rectangle', circle: 'Circle' };
+  let details = '';
+  if (el.type === 'line') {
+    const len = Math.hypot(el.x2 - el.x1, el.y2 - el.y1);
+    details = `Length: ${len.toFixed(1)}`;
+  } else if (el.type === 'rect') {
+    details = `${el.width} × ${el.height}`;
+  } else if (el.type === 'circle') {
+    details = `R: ${el.radius.toFixed(1)}`;
+  }
+  selectionInfo.innerHTML = `
+    <div class="sel-item"><span>Type</span><strong>${labels[el.type]}</strong></div>
+    <div class="sel-item"><span>Size</span><strong>${details}</strong></div>
+    <div class="sel-item"><span>Stroke</span><strong>${el.strokeColor}</strong></div>
+  `;
+}
+
+// Status bar
+const statusCoords = document.getElementById('status-coords');
+const statusCount = document.getElementById('status-count');
+const canvasHint = document.getElementById('canvas-hint');
+
+function updateStatusBar() {
+  statusCoords.textContent = `X: ${state.mouse.worldX.toFixed(0)}, Y: ${state.mouse.worldY.toFixed(0)}`;
+}
+
+function updateElementCount() {
+  const n = state.elements.length;
+  statusCount.textContent = `${n} element${n !== 1 ? 's' : ''}`;
+}
+
+function hideHint() {
+  canvasHint.classList.add('hidden');
+}
+
+// ── Init ──
+resizeCanvas();
+setTool('select');
+updateZoomLabel();
+updateElementCount();
