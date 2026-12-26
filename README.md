@@ -2,7 +2,7 @@
 
 A modern 2D CAD web application with an event-driven ECS (Entity Component System) core,
 associative dimensions, and a geometric constraint solver.
-Current version: **v4.3.0**.
+Current version: **v4.4.0**.
 
 ## Features
 
@@ -26,6 +26,11 @@ Current version: **v4.3.0**.
   are auto-assigned, hidden layers are excluded from rendering and picking
 - **History timeline**: every change is labeled and listed in the History panel —
   click any past entry to jump back to that state
+- **Dynamic UI motion**: hover lift/press animations, click ripples, animated
+  ribbon tab indicator, fading tooltips and console output
+- **Movable layout**: the side panel can be dragged — dock left, dock right, or
+  float anywhere; collapse the whole panel or individual sections; collapse the
+  console output. Layout state is persisted
 - **AutoCAD-style ribbon UI**: tabbed Home / Modify / Dimensions / View ribbon with grouped commands and large/small buttons, plus Grid and Snap toggles in the status bar
 
 - **Units**: Unitless, Metric (mm/cm/m), and Imperial (in/ft) systems with a settings panel
@@ -96,7 +101,8 @@ js/
 ├── ui/             # DOM bindings
 │   ├── panels.js   # Toolbar, properties, units, modify, constraints, selection, project panels
 │   ├── statusbar.js    # Coordinates, element count, version, notifications, toggles
-│   └── tooltips.js     # Rich themed tooltips for ribbon buttons and toggles
+│   ├── tooltips.js     # Rich themed tooltips for ribbon buttons and toggles
+│   └── interactions.js # Panel docking/dragging, collapsible sections, ripples
 └── app.js          # Bootstrap: wires modules together
 ```
 
@@ -133,6 +139,7 @@ js/
 
 ## Changelog
 
+- **v4.4.0** — UI motion overhaul: hover/press/ripple animations, animated tab indicator, movable dockable/floating side panel, collapsible sections and console, persisted layout
 - **v4.3.0** — Snapping rework: candidate-based object snaps (endpoint/midpoint/center/quadrant/intersection/nearest) with priorities and per-type markers, grid snap target (sub/main) with persistence, per-mode console commands
 - **v4.2.0** — AutoCAD-style dimension workflow (pick points → position → place, draggable dimensions), AutoCAD-like dimension visuals, grid system rework (world-coordinate alignment fix, origin axes, persistence)
 - **v4.1.0** — Command console with built-in commands and history navigation, rich themed ribbon tooltips (title/description/usage/shortcut)

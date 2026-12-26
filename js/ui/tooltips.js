@@ -50,7 +50,7 @@
 
   function hide() {
     clearTimeout(showTimer);
-    if (tooltipEl) tooltipEl.style.display = 'none';
+    if (tooltipEl) tooltipEl.classList.remove('visible');
     currentTarget = null;
   }
 
@@ -86,7 +86,6 @@
       tooltipEl.appendChild(usage);
     }
 
-    tooltipEl.style.display = 'block';
     const rect = el.getBoundingClientRect();
     const tipRect = tooltipEl.getBoundingClientRect();
     let x = rect.left + rect.width / 2 - tipRect.width / 2;
@@ -95,13 +94,13 @@
     if (y + tipRect.height > window.innerHeight - 8) y = rect.top - tipRect.height - 8;
     tooltipEl.style.left = `${x}px`;
     tooltipEl.style.top = `${y}px`;
+    tooltipEl.classList.add('visible');
   }
 
   CAD.Tooltips = {
     init() {
       tooltipEl = document.createElement('div');
       tooltipEl.className = 'tooltip';
-      tooltipEl.style.display = 'none';
       document.body.appendChild(tooltipEl);
 
       document.querySelectorAll('.ribbon-btn, .status-toggle').forEach((el) => {

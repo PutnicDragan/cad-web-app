@@ -209,7 +209,13 @@
         <div class="canvas-hint" id="canvas-hint">Pick a draw tool from the ribbon and start drafting</div>
       </div>
 
-      <aside class="properties-panel">
+      <aside class="properties-panel" id="side-panel">
+        <div class="panel-header" id="panel-header">
+          <span class="panel-title">Palettes</span>
+          <div class="panel-header-actions">
+            <button class="header-btn" id="panel-collapse" title="Collapse panel">−</button>
+          </div>
+        </div>
         <div class="panel-section">
           <h3>Units</h3>
           <div class="property-row">
@@ -312,6 +318,7 @@
       <div class="console-input-row">
         <span class="console-prompt">Command:</span>
         <input type="text" id="console-input" autocomplete="off" spellcheck="false" placeholder="Type a command — HELP for list, ` to focus">
+        <button class="header-btn" id="console-toggle" title="Toggle console output">▾</button>
       </div>
     </div>
 
@@ -357,6 +364,7 @@
   <script src="js/ui/panels.js"></script>
   <script src="js/ui/statusbar.js"></script>
   <script src="js/ui/tooltips.js"></script>
+  <script src="js/ui/interactions.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
