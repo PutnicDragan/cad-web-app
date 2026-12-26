@@ -2,7 +2,7 @@
 
 A modern 2D CAD web application with an event-driven ECS (Entity Component System) core,
 associative dimensions, and a geometric constraint solver.
-Current version: **v4.2.0**.
+Current version: **v4.3.0**.
 
 ## Features
 
@@ -15,8 +15,13 @@ Current version: **v4.2.0**.
   (unitless / metric / imperial) and displayed in the active units; grid lines are
   drawn in world coordinates (always aligned with geometry when panning), with
   origin axes and persisted configuration
-- **Smart snapping**: grid, key points (endpoints/midpoints/centers), and line/edge
-  proximity snapping with priority and visual markers — toggled from the status bar
+- **Smart snapping (candidate-based)**: endpoint, midpoint, center, quadrant,
+  intersection, and nearest object snaps with priorities (intersection >
+  endpoint > center > midpoint > quadrant > nearest) and distinct markers per
+  type; each mode can be toggled individually from the console
+  (`ENDPOINT OFF`, `CENTER ON`, …), groups from the status bar
+- **Grid snapping**: snap to the sub-grid or main-grid (Grid panel, persisted),
+  with grid marker feedback
 - **Layers**: add/delete layers, toggle visibility, set the current layer; new entities
   are auto-assigned, hidden layers are excluded from rendering and picking
 - **History timeline**: every change is labeled and listed in the History panel —
@@ -128,6 +133,7 @@ js/
 
 ## Changelog
 
+- **v4.3.0** — Snapping rework: candidate-based object snaps (endpoint/midpoint/center/quadrant/intersection/nearest) with priorities and per-type markers, grid snap target (sub/main) with persistence, per-mode console commands
 - **v4.2.0** — AutoCAD-style dimension workflow (pick points → position → place, draggable dimensions), AutoCAD-like dimension visuals, grid system rework (world-coordinate alignment fix, origin axes, persistence)
 - **v4.1.0** — Command console with built-in commands and history navigation, rich themed ribbon tooltips (title/description/usage/shortcut)
 - **v4.0.0** — Configurable sub/main grids per unit system, smart snapping (points/lines/grid), layers system, history timeline with jump-to-state

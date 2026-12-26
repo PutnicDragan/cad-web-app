@@ -293,11 +293,13 @@
   function initGrid() {
     const sub = document.getElementById('grid-sub');
     const main = document.getElementById('grid-main');
+    const snapTarget = document.getElementById('grid-snap-target');
     const sync = () => {
       sub.value = parseFloat(CAD.Grid.toDisplay(CAD.Grid.config().sub).toFixed(3));
       main.value = parseFloat(CAD.Grid.toDisplay(CAD.Grid.config().main).toFixed(3));
       document.getElementById('grid-unit').textContent = CAD.Grid.unitLabel();
       document.getElementById('grid-unit-main').textContent = CAD.Grid.unitLabel();
+      snapTarget.value = CAD.Grid.snapTarget;
     };
     sub.addEventListener('change', () => {
       const v = parseFloat(sub.value);
@@ -309,6 +311,7 @@
       if (v > 0) CAD.Grid.setMain(CAD.Grid.fromDisplay(v));
       sync();
     });
+    snapTarget.addEventListener('change', () => CAD.Grid.setSnapTarget(snapTarget.value));
     CAD.Grid.events.on('changed', sync);
     CAD.Units.events.on('changed', sync);
     sync();

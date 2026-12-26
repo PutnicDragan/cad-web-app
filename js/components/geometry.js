@@ -347,6 +347,54 @@
       }
     },
 
+    segments(g) {
+      switch (g.kind) {
+        case 'line':
+          return [[{ x: g.x1, y: g.y1 }, { x: g.x2, y: g.y2 }]];
+        case 'rect': {
+          const pts = this.handlePoints(g);
+          return pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
+        }
+        case 'polyline':
+          return g.points.slice(0, -1).map((p, i) => [p, g.points[i + 1]]);
+        default:
+          return [];
+      }
+    },
+
+    endpoints(g) {
+      switch (g.kind) {
+        case 'line':
+          return [{ x: g.x1, y: g.y1 }, { x: g.x2, y: g.y2 }];
+        case 'rect':
+          return this.handlePoints(g);
+        case 'polyline':
+          return g.points;
+        case 'arc':
+          return [this.getRefPoint(g, 'start'), this.getRefPoint(g, 'end')];
+        default:
+          return [];
+      }
+    },
+
+    midpoints(g) {
+      return this.segments(g).map(([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }));
+    },
+
+    centers(g) {
+      return g.kind === 'circle' || g.kind === 'arc' ? [{ x: g.cx, y: g.cy }] : [];
+    },
+
+    quadrants(g) {
+      if (g.kind !== 'circle' && g.kind !== 'arc') return [];
+      const out = [];
+      for (const a of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+        if (g.kind === 'arc' && !this.angleOnSweep(a, g.startAngle, g.endAngle)) continue;
+        out.push({ x: g.cx + g.radius * Math.cos(a), y: g.cy + g.radius * Math.sin(a) });
+      }
+      return out;
+    },
+
     angleOnSweep(angle, start, end) {
       const sweep = normAngle(end - start);
       const off = normAngle(angle - start);

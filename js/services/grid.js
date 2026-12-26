@@ -18,6 +18,7 @@
 
   CAD.Grid = {
     events: new CAD.Emitter(),
+    snapTarget: 'sub',
 
     config(system) {
       return configs[system || CAD.Units.system];
@@ -29,6 +30,17 @@
 
     mainStep() {
       return Math.max(this.config().main, this.config().sub * 2);
+    },
+
+    snapStep() {
+      return this.snapTarget === 'main' ? this.mainStep() : this.subStep();
+    },
+
+    setSnapTarget(target) {
+      if (target !== 'sub' && target !== 'main') return;
+      this.snapTarget = target;
+      this.savePreferences();
+      this.events.emit('changed');
     },
 
     setSub(valueMM) {
@@ -59,7 +71,7 @@
 
     savePreferences() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(configs));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...configs, snapTarget: this.snapTarget }));
       } catch (err) { /* storage unavailable */ }
     },
 
@@ -73,6 +85,9 @@
           if (saved && saved.sub > 0 && saved.main > 0) {
             configs[system] = { sub: saved.sub, main: saved.main };
           }
+        }
+        if (data.snapTarget === 'main' || data.snapTarget === 'sub') {
+          this.snapTarget = data.snapTarget;
         }
       } catch (err) { /* ignore corrupt prefs */ }
       this.events.emit('changed');

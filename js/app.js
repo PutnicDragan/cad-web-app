@@ -2,7 +2,7 @@
   'use strict';
 
   const world = new CAD.World();
-  CAD.App = { world, version: '4.2.0' };
+  CAD.App = { world, version: '4.3.0' };
 
   CAD.View.init(
     document.getElementById('canvas-container'),

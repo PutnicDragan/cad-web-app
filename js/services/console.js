@@ -64,6 +64,13 @@
     register('POINTS', { help: 'POINTS ON|OFF — toggle point snapping', run: (args) => CAD.Snapping.setPointSnap(args[0] !== 'OFF') });
     register('LINES', { help: 'LINES ON|OFF — toggle line snapping', run: (args) => CAD.Snapping.setLineSnap(args[0] !== 'OFF') });
 
+    for (const mode of ['endpoint', 'midpoint', 'center', 'quadrant', 'intersection', 'nearest']) {
+      register(mode.toUpperCase(), {
+        help: `${mode.toUpperCase()} ON|OFF — toggle ${mode} snapping`,
+        run: (args) => CAD.Snapping.setMode(mode, args[0] !== 'OFF'),
+      });
+    }
+
     register('UNITS', {
       help: 'UNITS METRIC|IMPERIAL|UNITLESS — set unit system',
       run: (args) => {
