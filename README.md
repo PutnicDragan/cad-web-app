@@ -2,7 +2,7 @@
 
 A modern 2D CAD web application with an event-driven ECS (Entity Component System) core,
 associative dimensions, and a geometric constraint solver.
-Current version: **v4.1.0**.
+Current version: **v4.2.0**.
 
 ## Features
 
@@ -12,7 +12,9 @@ Current version: **v4.1.0**.
 - **Rich ribbon tooltips**: hover any ribbon button or status toggle for a themed
   tooltip with title, description, usage, and keyboard shortcut
 - **Configurable grid**: sub-grid and main-grid sizes, configured per unit system
-  (unitless / metric / imperial) and displayed in the active units
+  (unitless / metric / imperial) and displayed in the active units; grid lines are
+  drawn in world coordinates (always aligned with geometry when panning), with
+  origin axes and persisted configuration
 - **Smart snapping**: grid, key points (endpoints/midpoints/centers), and line/edge
   proximity snapping with priority and visual markers — toggled from the status bar
 - **Layers**: add/delete layers, toggle visibility, set the current layer; new entities
@@ -27,6 +29,10 @@ Current version: **v4.1.0**.
 - **Drawing tools**: Line, Rectangle, Circle, Polyline, Arc (3-click), Dimension
 - **Dimensions (SolidWorks-inspired)**
   - Linear dimensions (line length or point-to-point distance) and radial dimensions (circle/arc radius)
+  - **AutoCAD-style workflow**: pick first point → second point → move to position the dimension line
+    (side and offset follow the cursor) → click to place; Esc cancels
+  - Placed dimensions can be **dragged** to adjust offset (linear) or leader angle (radial)
+  - AutoCAD-like visuals: extension lines with overrun, filled arrowheads, text above the dimension line
   - **Associative**: dimension values update automatically when referenced geometry changes
   - **Driving**: select a dimension and edit its value in the panel — the geometry adjusts to match
   - Dimensions are removed automatically when a referenced entity is deleted
@@ -122,6 +128,7 @@ js/
 
 ## Changelog
 
+- **v4.2.0** — AutoCAD-style dimension workflow (pick points → position → place, draggable dimensions), AutoCAD-like dimension visuals, grid system rework (world-coordinate alignment fix, origin axes, persistence)
 - **v4.1.0** — Command console with built-in commands and history navigation, rich themed ribbon tooltips (title/description/usage/shortcut)
 - **v4.0.0** — Configurable sub/main grids per unit system, smart snapping (points/lines/grid), layers system, history timeline with jump-to-state
 - **v3.1.0** — AutoCAD-style ribbon UI: tabbed ribbon with command groups, restyled dark theme, Grid/Snap status bar toggles

@@ -1,6 +1,8 @@
 (function (CAD) {
   'use strict';
 
+  const STORAGE_KEY = 'cad-studio-grid';
+
   const DEFAULTS = {
     unitless: { sub: 10, main: 100 },
     metric: { sub: 10, main: 100 },
@@ -32,12 +34,14 @@
     setSub(valueMM) {
       if (!(valueMM > 0)) return;
       this.config().sub = valueMM;
+      this.savePreferences();
       this.events.emit('changed');
     },
 
     setMain(valueMM) {
       if (!(valueMM > 0)) return;
       this.config().main = valueMM;
+      this.savePreferences();
       this.events.emit('changed');
     },
 
@@ -51,6 +55,27 @@
 
     unitLabel() {
       return activeUnit().label || 'units';
+    },
+
+    savePreferences() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(configs));
+      } catch (err) { /* storage unavailable */ }
+    },
+
+    loadPreferences() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        for (const system of Object.keys(configs)) {
+          const saved = data[system];
+          if (saved && saved.sub > 0 && saved.main > 0) {
+            configs[system] = { sub: saved.sub, main: saved.main };
+          }
+        }
+      } catch (err) { /* ignore corrupt prefs */ }
+      this.events.emit('changed');
     },
   };
 })(window.CAD = window.CAD || {});

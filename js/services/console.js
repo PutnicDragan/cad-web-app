@@ -204,7 +204,8 @@
       });
       window.addEventListener('keydown', (e) => {
         if (e.key !== '`') return;
-        const tag = e.target.tagName;
+        const target = /** @type {HTMLElement} */ (e.target);
+        const tag = target.tagName;
         if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
         e.preventDefault();
         inputEl.focus();

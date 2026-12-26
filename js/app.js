@@ -2,13 +2,14 @@
   'use strict';
 
   const world = new CAD.World();
-  CAD.App = { world, version: '4.1.0' };
+  CAD.App = { world, version: '4.2.0' };
 
   CAD.View.init(
     document.getElementById('canvas-container'),
     document.getElementById('canvas')
   );
   CAD.Units.loadPreferences();
+  CAD.Grid.loadPreferences();
   CAD.History.init(world);
   CAD.Render.init();
   CAD.Snapping.init();

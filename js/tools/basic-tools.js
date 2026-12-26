@@ -35,14 +35,34 @@
     onMouseDown(pos) {
       const id = hitTest(pos.world.x, pos.world.y);
       CAD.Selection.select(id);
-      if (id !== null) {
-        const geometry = CAD.App.world.getComponent(id, 'geometry');
+      if (id === null) return;
+      const components = CAD.App.world.get(id);
+      if (components.geometry) {
         drag = {
           id,
+          kind: 'geometry',
           start: pos.world,
-          orig: JSON.parse(JSON.stringify(geometry)),
+          orig: JSON.parse(JSON.stringify(components.geometry)),
           tx: CAD.History.begin('move'),
         };
+      } else if (components.dimension) {
+        const dim = components.dimension;
+        const dragData = { id, kind: 'dimension', start: pos.world, tx: CAD.History.begin('move dimension') };
+        if (dim.kind === 'linear') {
+          const A = CAD.Dimensions.getRefPoint(dim.refA);
+          const B = CAD.Dimensions.getRefPoint(dim.refB);
+          if (A && B) {
+            const dx = B.x - A.x;
+            const dy = B.y - A.y;
+            const len = Math.hypot(dx, dy) || 1;
+            dragData.normal = { x: -dy / len, y: dx / len };
+            dragData.origOffset = dim.offset ?? 30;
+          }
+        } else {
+          const g = CAD.App.world.getComponent(dim.ref.id, 'geometry');
+          if (g) dragData.center = { x: g.cx, y: g.cy };
+        }
+        drag = dragData;
       }
     },
 
@@ -50,7 +70,17 @@
       if (!drag) return;
       const dx = pos.world.x - drag.start.x;
       const dy = pos.world.y - drag.start.y;
-      CAD.App.world.updateComponent(drag.id, 'geometry', (g) => CAD.Geo.move(g, drag.orig, dx, dy));
+      if (drag.kind === 'geometry') {
+        CAD.App.world.updateComponent(drag.id, 'geometry', (g) => CAD.Geo.move(g, drag.orig, dx, dy));
+      } else if (drag.kind === 'dimension') {
+        CAD.App.world.updateComponent(drag.id, 'dimension', (dim) => {
+          if (dim.kind === 'linear' && drag.normal) {
+            dim.offset = drag.origOffset + dx * drag.normal.x + dy * drag.normal.y;
+          } else if (dim.kind === 'radial' && drag.center) {
+            dim.angle = Math.atan2(pos.world.y - drag.center.y, pos.world.x - drag.center.x);
+          }
+        });
+      }
     },
 
     onMouseUp() {

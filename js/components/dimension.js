@@ -19,7 +19,7 @@
     },
 
     radial(ref) {
-      return { kind: 'radial', ref };
+      return { kind: 'radial', ref, angle: -Math.PI / 4 };
     },
 
     refs(dim) {
@@ -68,6 +68,10 @@
       return true;
     },
 
+    getRefPoint(ref) {
+      return refPoint(ref);
+    },
+
     drawInfo(dim) {
       if (dim.kind === 'linear') {
         const A = refPoint(dim.refA);
@@ -81,7 +85,7 @@
         dy /= len;
         const nx = -dy;
         const ny = dx;
-        const off = dim.offset || 30;
+        const off = dim.offset ?? 30;
         const a = { x: A.x + nx * off, y: A.y + ny * off };
         const b = { x: B.x + nx * off, y: B.y + ny * off };
         return {
@@ -98,7 +102,7 @@
       const g = CAD.App.world.getComponent(dim.ref.id, 'geometry');
       if (!g || (g.kind !== 'circle' && g.kind !== 'arc')) return null;
       const C = { x: g.cx, y: g.cy };
-      const ang = -Math.PI / 4;
+      const ang = dim.angle ?? -Math.PI / 4;
       const E = { x: g.cx + g.radius * Math.cos(ang), y: g.cy + g.radius * Math.sin(ang) };
       return {
         type: 'radial',
